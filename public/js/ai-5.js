@@ -15,6 +15,7 @@
     let _ai5ToDate = null;
     let _activeLedgerOutcome = 'ALL'; // 'ALL' | 'WIN' | 'LOSS'
     let _ledgerSearch = '';
+    let _expandAllLedger = false;
     const _expandedDates = new Set();
 
     const _chartSeriesEnabled = {
@@ -777,7 +778,7 @@
         ];
 
         tbody.innerHTML = rows.map(r => {
-            const isExp = _expandedDates.has(r.date);
+            const isExp = _expandAllLedger || _expandedDates.has(r.date);
             const p27Counts = {};
             (r.prizes27 || []).forEach(n => { p27Counts[n] = (p27Counts[n] || 0) + 1; });
 
@@ -996,6 +997,15 @@
                 _ai5FromDate = null;
                 _ai5ToDate = null;
                 document.querySelectorAll('[data-ai5-ledger-range]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-ai5-ledger-range') === '14'));
+                if (_data) renderDailyLedger(_data);
+            });
+        }
+        const toggleAllAi5Btn = $('btnAi5ToggleAllLedger');
+        if (toggleAllAi5Btn) {
+            toggleAllAi5Btn.addEventListener('click', () => {
+                _expandAllLedger = !_expandAllLedger;
+                toggleAllAi5Btn.textContent = _expandAllLedger ? 'Thu gọn chi tiết' : 'Mở tất cả chi tiết';
+                toggleAllAi5Btn.classList.toggle('is-active', _expandAllLedger);
                 if (_data) renderDailyLedger(_data);
             });
         }

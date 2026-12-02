@@ -1005,22 +1005,36 @@
                 ? '<span class="text-slate-400 text-xs">—</span>'
                 : formatProfit(dynCum);
 
+            const formatChipList = (arr = [], isExclude = false) => {
+                if (!arr || !arr.length) return '<span class="text-[10px] italic text-slate-400">--</span>';
+                return `<div class="mt-1.5 flex flex-wrap gap-1 max-w-[260px]">${arr.slice().sort((a, b) => a - b).map(n => {
+                    const num = Number(n);
+                    const hit = actualNumber !== null && num === actualNumber;
+                    const cls = hit
+                        ? (isExclude ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-emerald-600 text-white border-emerald-700 font-black')
+                        : (isExclude ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200');
+                    return `<span class="inline-flex rounded border px-1 py-0.2 font-mono text-[10px] ${cls}">${String(num).padStart(2, '0')}</span>`;
+                }).join('')}</div>`;
+            };
+
             const row = document.createElement('tr');
-            row.className = `cursor-pointer hover:bg-indigo-50/40 transition border-b border-slate-100 ${getHistoryRowClass(state.selectedIndex === idx, isPending)}`;
+            row.className = `cursor-pointer hover:bg-indigo-50/40 transition border-b border-slate-100 align-top ${getHistoryRowClass(state.selectedIndex === idx, isPending)}`;
             row.innerHTML = `
                 <td class="px-4 py-3.5 whitespace-nowrap font-medium text-slate-800">${dateStr} ${isPending ? '<span class="ml-1 text-[10px] bg-amber-500 text-white px-1.5 py-0.5 rounded-full font-bold">Dự báo</span>' : ''}</td>
                 <td class="px-4 py-3.5 text-center whitespace-nowrap">${deStr}</td>
-                <td class="px-4 py-3.5 whitespace-nowrap">
-                    <div class="flex items-center gap-2">
+                <td class="px-4 py-3.5">
+                    <div class="flex items-center gap-2 whitespace-nowrap">
                         <span class="text-xs text-slate-500">${sum.betCount || 0} số${Number(sum.unitCount || sum.betCount || 0) !== Number(sum.betCount || 0) ? ` · ${sum.unitCount} đơn vị` : ''}</span>
                         ${sum.resolved ? formatResultBadge(sum.betWin, 'Đánh') : '<span class="text-xs text-slate-400">—</span>'}
                     </div>
+                    ${formatChipList(sum.numbersToBet, false)}
                 </td>
-                <td class="px-4 py-3.5 whitespace-nowrap">
-                    <div class="flex items-center gap-2">
+                <td class="px-4 py-3.5">
+                    <div class="flex items-center gap-2 whitespace-nowrap">
                         <span class="text-xs text-slate-500">${sum.excludedCount || 0} số</span>
                         ${sum.resolved ? formatResultBadge(sum.holdWin, 'Ôm') : '<span class="text-xs text-slate-400">—</span>'}
                     </div>
+                    ${formatChipList(sum.excludedNumbers, true)}
                 </td>
                 <td class="px-4 py-3.5 whitespace-nowrap text-right font-medium">${profitHtml}</td>
                 <td class="px-4 py-3.5 whitespace-nowrap text-right font-black">${cumHtml}</td>

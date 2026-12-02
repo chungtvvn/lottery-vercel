@@ -19,7 +19,9 @@
         toDate: null,
         tierFilter: 'ALL',
         catalogSearch: '',
-        activeTab: 'ongoing'
+        activeTab: 'ongoing',
+        expandAll: false,
+        expandedDates: new Set()
     };
 
     const esc = (v) => String(v ?? '')
@@ -286,7 +288,7 @@
                         <button type="button" data-bls-quick="2026" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">Năm 2026</button>
                         <button type="button" data-bls-quick="ALL" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">Toàn bộ</button>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         ${[
                             ['ALL', 'Tất cả'],
                             ['SUPER_GOOD', 'Cực Tốt'],
@@ -298,6 +300,10 @@
                                 ${lbl}
                             </button>
                         `).join('')}
+                        <button type="button" id="btnBlsToggleAll"
+                            class="rounded-lg px-2.5 py-1 font-bold border border-indigo-200 bg-indigo-50 text-indigo-800">
+                            ${state.expandAll ? 'Thu gọn số' : 'Mở tất cả số'}
+                        </button>
                     </div>
                 </div>
 
@@ -337,9 +343,30 @@
                             ${desc.slice(0, 120).map(r => {
                                 const st = TIER_STYLES[r.tier] || TIER_STYLES.INSUFFICIENT;
                                 const dyn = cumByDate[r.date] || { cum64M: 0, cum50M: 0 };
+                                const isExp = state.expandAll || state.expandedDates.has(r.date);
+                                const renderChips = (arr = [], isExclude = false) => arr.map(n => {
+                                    const isAct = n === r.actualSpecial;
+                                    const cls = isAct
+                                        ? (isExclude ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-emerald-600 text-white border-emerald-700 font-black')
+                                        : (isExclude ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+                                    return `<span class="inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] ${cls}">${esc(n)}</span>`;
+                                }).join(' ');
+
+                                const detailRow = isExp ? `
+                                    <tr class="bg-slate-50/90 border-b border-slate-200">
+                                        <td colspan="7" class="p-3 space-y-2 text-[11px]">
+                                            <div><strong class="text-indigo-900">Dàn 50 số giữ (${(r.keep50 || []).length}s):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.keep50 || [], false)}</span></div>
+                                            <div><strong class="text-emerald-900">Dàn 64 số giữ (${(r.keep64 || []).length}s):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.keep64 || [], false)}</span></div>
+                                            <div><strong class="text-rose-800">36 số loại áp lực tuyến tính:</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.exclude36 || [], true)}</span></div>
+                                        </td>
+                                    </tr>
+                                ` : '';
+
                                 return `
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${esc(r.date)}</td>
+                                    <tr data-bls-row="${esc(r.date)}" class="cursor-pointer hover:bg-slate-50">
+                                        <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                            <i class="bi bi-chevron-${isExp ? 'down' : 'right'} text-[10px] text-slate-400 mr-1"></i>${esc(r.date)}
+                                        </td>
                                         <td class="py-2 px-2 text-center"><span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-slate-900 px-1.5 font-mono font-black text-white">${esc(r.actualSpecial)}</span></td>
                                         <td class="py-2 px-2 whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[10px] font-black ${st.badge}">${esc(r.tierLabel)}</span></td>
                                         <td class="py-2 px-2 text-center font-mono font-bold text-slate-700">${r.signalScore}</td>
@@ -350,6 +377,7 @@
                                         </td>
                                         <td class="py-2 px-3 text-right font-mono font-black ${dyn.cum64M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(dyn.cum64M)}</td>
                                     </tr>
+                                    ${detailRow}
                                 `;
                             }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Không có dữ liệu trong khoảng ngày này.</td></tr>'}
                         </tbody>
@@ -400,6 +428,18 @@
         root.querySelectorAll('[data-bls-tier]').forEach(btn => {
             btn.onclick = () => {
                 state.tierFilter = btn.dataset.blsTier;
+                render();
+            };
+        });
+        document.getElementById('btnBlsToggleAll')?.addEventListener('click', () => {
+            state.expandAll = !state.expandAll;
+            render();
+        });
+        root.querySelectorAll('[data-bls-row]').forEach(tr => {
+            tr.onclick = () => {
+                const d = tr.dataset.blsRow;
+                if (state.expandedDates.has(d)) state.expandedDates.delete(d);
+                else state.expandedDates.add(d);
                 render();
             };
         });

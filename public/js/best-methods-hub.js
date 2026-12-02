@@ -11,6 +11,8 @@
     let _bmToDate = null;
     let _activeLedgerOutcome = 'ALL';
     let _ledgerSearch = '';
+    let _expandAllNumbers = false;
+    const _expandedLedgerDates = new Set();
     let _chartEnabledSeries = {
         balanced: true,
         de_dynamic_governor: true,
@@ -850,28 +852,100 @@
             return;
         }
 
+        const renderNumChips = (nums = [], hitSet = new Set(), normalCls = 'bg-slate-100 text-slate-700 border-slate-200') => {
+            if (!nums || !nums.length) return '<span class="text-[11px] italic text-slate-400">Không có / Nghỉ</span>';
+            return nums.map(n => {
+                const isHit = hitSet.has(n);
+                return `<span class="inline-flex rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${isHit ? 'bg-emerald-600 text-white border-emerald-700 shadow-2xs' : normalCls}">${n}${isHit ? '✓' : ''}</span>`;
+            }).join(' ');
+        };
+
+        const toggleAllBtn = $('btnBmToggleAllNumbers');
+        if (toggleAllBtn) {
+            toggleAllBtn.textContent = _expandAllNumbers ? 'Thu gọn chi tiết' : 'Mở chi tiết số';
+            toggleAllBtn.classList.toggle('is-active', _expandAllNumbers);
+        }
+
         tbody.innerHTML = rows.map(r => {
             const pObj = r.portfolios?.[pKey] || { dayProfitM: 0, cumProfitM: 0 };
             const dynCum = dynCumByDate[r.date]?.portCumM ?? pObj.cumProfitM;
             const isDayWin = pObj.dayProfitM > 0;
+            const isExp = _expandAllNumbers || _expandedLedgerDates.has(r.date);
+            const p27Set = new Set(r.prizes27 || []);
+            const spSet = new Set(r.actualSpecial && r.actualSpecial !== '--' ? [r.actualSpecial] : []);
+            const mDeDyn = r.methods?.de_dynamic_governor;
+            const mDeCore = r.methods?.de_core_intersect;
+            const mLo5Ai = r.methods?.lo_5ai_pure_2plus;
+            const mLoTop7 = r.methods?.lo_qmbf_top7_flat;
+            const mLoSem = r.methods?.lo_semantic_tiered7;
+            const mLoGov = r.methods?.lo_dynamic_governor;
+            const mAi5360 = r.methods?.ai5_signal_rebound_360;
+
+            const detailRow = isExp ? `
+                <tr class="bg-slate-50/90 border-b border-slate-200">
+                    <td colspan="11" class="p-3.5 text-xs space-y-2.5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            <div class="rounded-xl bg-white border border-rose-200 p-2.5 space-y-1">
+                                <div class="font-bold text-rose-900">🔥 Lô 5AI Thuần (${(mLo5Ai?.numbers || []).length}s)</div>
+                                <div class="flex flex-wrap gap-1">${renderNumChips(mLo5Ai?.numbers || [], p27Set, 'bg-rose-50 text-rose-900 border-rose-200')}</div>
+                            </div>
+                            <div class="rounded-xl bg-white border border-indigo-200 p-2.5 space-y-1">
+                                <div class="font-bold text-indigo-900">💎 Đề Dynamic (${(mDeDyn?.numbers || []).length}s) &amp; Hạt Nhân (${(mDeCore?.numbers || []).length}s)</div>
+                                <div class="flex flex-wrap gap-1">${renderNumChips(mDeDyn?.numbers || [], spSet, 'bg-indigo-50 text-indigo-900 border-indigo-200')}</div>
+                                <div class="text-[11px] text-purple-800 pt-1 border-t border-slate-100">Hạt nhân: ${renderNumChips(mDeCore?.numbers || [], spSet, 'bg-purple-50 text-purple-900 border-purple-200')}</div>
+                            </div>
+                            <div class="rounded-xl bg-white border border-teal-200 p-2.5 space-y-1">
+                                <div class="font-bold text-teal-900">🚀 Lô Top 7 / Semantic / Bạch Thủ</div>
+                                <div class="text-[11px]">Top 7: ${renderNumChips(mLoTop7?.numbers || [], p27Set)}</div>
+                                <div class="text-[11px]">Semantic: ${renderNumChips(mLoSem?.numbers || [], p27Set)}</div>
+                                <div class="text-[11px]">Bạch thủ: ${renderNumChips(mLoGov?.numbers || [], p27Set)}</div>
+                            </div>
+                            <div class="rounded-xl bg-white border border-amber-200 p-2.5 space-y-1">
+                                <div class="font-bold text-amber-900">🤖 5AI 360 (Lô &amp; Đề)</div>
+                                <div class="text-[11px]">Lô: ${renderNumChips(mAi5360?.numbers || [], p27Set)}</div>
+                                <div class="text-[11px]">Đề: ${renderNumChips(mAi5360?.deNumbers || [], spSet)}</div>
+                            </div>
+                        </div>
+                        ${(r.prizes27 || []).length ? `
+                            <div class="rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-[11px]">
+                                <span class="font-bold text-slate-500 mr-1">27 Giải (${fmtDateVi(r.date)}):</span>
+                                ${r.prizes27.map((n, i) => `<span class="inline-block mr-1 mb-0.5 rounded px-1 font-mono ${i === 0 ? 'bg-slate-900 text-amber-300 font-black' : 'bg-slate-100 text-slate-700'}">${n}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                    </td>
+                </tr>
+            ` : '';
+
             return `
-                <tr class="table-row-contain border-b border-slate-100 ${isDayWin ? 'bg-emerald-50/20' : ''} hover:bg-blue-50/40 transition-colors">
-                    <td class="py-2.5 pl-4 pr-2 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${fmtDateVi(r.date)}</td>
+                <tr data-bm-row-date="${r.date}" class="table-row-contain cursor-pointer border-b border-slate-100 ${isDayWin ? 'bg-emerald-50/20' : ''} hover:bg-blue-50/40 transition-colors">
+                    <td class="py-2.5 pl-4 pr-2 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">
+                        <i class="bi bi-chevron-${isExp ? 'down' : 'right'} text-[10px] text-slate-400 mr-1"></i>${fmtDateVi(r.date)}
+                    </td>
                     <td class="py-2.5 px-2 text-center">
                         <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-amber-300 font-mono text-xs font-black">${r.actualSpecial}</span>
                     </td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.de_dynamic_governor, false)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.de_core_intersect, false)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.lo_5ai_pure_2plus, true)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.lo_qmbf_top7_flat, true)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.lo_semantic_tiered7, true)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.lo_dynamic_governor, true)}</td>
-                    <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.ai5_signal_rebound_360, false)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mDeDyn, false)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mDeCore, false)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mLo5Ai, true)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mLoTop7, true)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mLoSem, true)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mLoGov, true)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderCell(mAi5360, false)}</td>
                     <td class="py-2.5 px-2 text-right font-mono text-xs bm-tabular ${profitColorClass(pObj.dayProfitM)}">${fmtProfitShort(pObj.dayProfitM)}</td>
                     <td class="py-2.5 pl-2 pr-4 text-right font-mono text-xs font-black bm-tabular ${dynCum >= 0 ? 'text-blue-700' : 'text-rose-600'}" title="Lũy kế từ ${_bmFromDate} đến ${r.date}">${fmtProfit(dynCum)}</td>
                 </tr>
+                ${detailRow}
             `;
         }).join('');
+
+        tbody.querySelectorAll('[data-bm-row-date]').forEach(tr => {
+            tr.addEventListener('click', () => {
+                const d = tr.getAttribute('data-bm-row-date');
+                if (_expandedLedgerDates.has(d)) _expandedLedgerDates.delete(d);
+                else _expandedLedgerDates.add(d);
+                renderDailyLedger(rep);
+            });
+        });
     }
 
     // 7. RENDER DEMOTED TRANSPARENCY TABLE
@@ -957,6 +1031,13 @@
                 _bmFromDate = null;
                 _bmToDate = null;
                 document.querySelectorAll('[data-bm-ledger-range]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-bm-ledger-range') === '14'));
+                if (_report) renderDailyLedger(_report);
+            });
+        }
+        const toggleBmBtn = $('btnBmToggleAllNumbers');
+        if (toggleBmBtn) {
+            toggleBmBtn.addEventListener('click', () => {
+                _expandAllNumbers = !_expandAllNumbers;
                 if (_report) renderDailyLedger(_report);
             });
         }
