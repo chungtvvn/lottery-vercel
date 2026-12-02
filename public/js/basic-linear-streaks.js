@@ -1,12 +1,14 @@
 /**
- * Basic Linear Streaks & Record Signal Dashboard (UI Module for /records)
- * ----------------------------------------------------------------------
+ * Basic Linear Streaks & High-Precision Exclusion + Best-Methods Fusion Dashboard v2 (UI Module for /records)
+ * -----------------------------------------------------------------------------------------------------------
  * Renders:
- *   1. Today's Day Classification Badge (CỰC TỐT / TỐT / CHƯA ĐỦ TÍN HIỆU)
- *      computed strictly linearly without 9->0 / 0->9 circular wrap.
- *   2. Active Ongoing Basic Streaks with PIT Record, ratio %, theoretical break prob, and boundary alerts.
- *   3. 20-Year Strict-PIT Empirical Calibration & Tier Performance (OOS vs 2026).
- *   4. Searchable Historical Record Catalog & Date-Range Audit Ledger ("Từ ngày - Đến ngày" + dynamic Lũy kế).
+ *   1. Today's Linear v2 Day Signal + High-Precision Exclusions (Tier-S Cấm Địa, Bayesian Top 15/20)
+ *      + Best-Methods Fusion Picks (🏆 Siêu Dàn Đề Hội Tụ 20s X3/X2/X1, 🔥 Governor Cắt Lót X1 Bayes20).
+ *   2. Active Ongoing Non-Circular Basic Streaks v2 (Tier S / A / B / Boundary, empirical drop-off, freq/year).
+ *   3. 20-Year Strict-PIT Exclusion Accuracy & Record Calibration Research (OOS vs 2026).
+ *   4. Searchable Historical Linear Record Catalog (Đầu, Đít, Chạm, 15 Bộ, Tổng TT, Kép, Chia 3, Cách ngày...).
+ *   5. Date-Range Audit Ledger ("Từ ngày - Đến ngày" + dynamic Lũy kế for Siêu Dàn 20s, Gov Cắt X1, Top 15 Loại
+ *      + expandable exact bet & excluded numbers per day).
  */
 (() => {
     const mountId = 'basicLinearSignalsMount';
@@ -18,8 +20,10 @@
         fromDate: null,
         toDate: null,
         tierFilter: 'ALL',
+        streakTierFilter: 'ALL',
+        fusionWindow: '2026', // '2026' | 'live'
         catalogSearch: '',
-        activeTab: 'ongoing',
+        activeTab: 'fusion', // 'fusion' | 'ongoing' | 'research' | 'catalog' | 'ledger'
         expandAll: false,
         expandedDates: new Set()
     };
@@ -31,8 +35,8 @@
         .replace(/"/g, '&quot;');
 
     const fmtM = (val) => {
-        const n = Math.round(Number(val || 0));
-        return `${n > 0 ? '+' : ''}${n.toLocaleString('vi-VN')}M`;
+        const n = Number(val || 0);
+        return `${n > 0 ? '+' : ''}${n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}M`;
     };
 
     const TIER_STYLES = {
@@ -53,78 +57,270 @@
         }
     };
 
+    const STREAK_TIER_BADGE = {
+        S: '<span class="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">HẠNG S · KỶ LỤC</span>',
+        A: '<span class="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-black text-white">HẠNG A · LOẠI CAO</span>',
+        B: '<span class="rounded bg-indigo-100 border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">HẠNG B · CẬN KL</span>',
+        BOUNDARY: '<span class="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-black text-white">CHẠM BIÊN · 0 SỐ</span>',
+        C: '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">Theo dõi</span>'
+    };
+
+    function copyText(text, label) {
+        if (!text) return;
+        navigator.clipboard?.writeText(text).catch(() => {});
+        const btn = document.getElementById('blsCopyFeedback');
+        if (btn) {
+            btn.textContent = `✓ Đã sao chép ${label}`;
+            btn.classList.remove('hidden');
+            setTimeout(() => btn.classList.add('hidden'), 2400);
+        }
+    }
+
     function renderLoading() {
         root.innerHTML = `
             <div class="glass-card rounded-3xl border border-indigo-200 bg-white/90 p-6 shadow-sm">
                 <div class="flex items-center gap-3 text-indigo-700 font-bold text-sm">
                     <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent"></span>
-                    Đang tính toán chuỗi cơ bản tuyến tính (không vòng tròn 9→0) & kiểm định Strict-PIT 20 năm...
+                    Đang tính toán Chuỗi Cơ Bản Tuyến Tính v2 (Chạm, Bộ 15, Tổng, Kép, Chia 3, Cách ngày · Không wrap 9→0) &amp; Kết hợp Best Methods...
+                </div>
+            </div>
+        `;
+    }
+
+    function renderFusionTab(rep) {
+        const sig = rep.todaySignal || {};
+        const hr = rep.historicalResearch || {};
+        const fusion = sig.bestMethodsFusion || {};
+        const sf = fusion.superFusionTiered || {};
+        const gp = fusion.govPruneX1Bayes20 || {};
+        const core = fusion.coreIntersect5Ai || [];
+        const excl15Acc26 = (hr.exclusionAccuracy2026 || []).find(x => x.key === 'bayes_15');
+        const tierSAcc26 = (hr.exclusionAccuracy2026 || []).find(x => x.key === 'tierS_dyn');
+
+        const fStats = state.fusionWindow === 'live'
+            ? (hr.bestMethodsFusionLive || {})
+            : (hr.bestMethodsFusion2026 || {});
+
+        const fusionTableRows = [
+            ['deSuperFusionTiered', '🏆 Siêu Dàn Đề Hội Tụ 20s (3 X3 + 7 X2 + 10 X1 · Lọc Linear v2)', true],
+            ['deGovPruneX1Bayes20', '🔥 Đề Dynamic Governor + Cắt Lót X1 (Top 20 Bayesian v2)', true],
+            ['deGovPruneTierS', '🛡️ Đề Dynamic Governor + Lọc Cấm Địa Tier-S (Kỷ Lục 20N)', false],
+            ['deGovBase', '📌 Đề Dynamic Governor Gốc (Chưa lọc Tuyến Tính)', false],
+            ['deUnionPruneX1Bayes15', '💎 Đề Đồng Thuận Union + Cắt Lót X1 (Top 15 Bayesian v2)', true],
+            ['deUnionBase', '📌 Đề Đồng Thuận Union Gốc', false]
+        ];
+
+        const chip = (n, cls) => `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 font-mono text-xs font-black ${cls}">${esc(n)}</span>`;
+
+        return `
+            <div class="p-4 sm:p-5 space-y-5">
+                <div id="blsCopyFeedback" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800"></div>
+
+                <!-- KHỐI 1: TẦNG LOẠI TRỪ CHÍNH XÁC CAO HÔM NAY -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+                    <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-rose-900">🚫 Cấm Địa Hạng S (${(sig.tierSNarrowList || []).length}s)</span>
+                            <span class="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">2026: ${tierSAcc26?.accuracyPct ?? 92.5}% Đúng</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600">Các số bị chuỗi cơ bản chạm/sát kỷ lục 20 năm (≤0.3 lần/năm) nhắm tới.</p>
+                        <div class="flex flex-wrap gap-1">
+                            ${(sig.tierSNarrowList || []).map(n => chip(n, 'bg-rose-600 text-white border-rose-700')).join('') || '<span class="italic text-slate-500">Hôm nay chưa có chuỗi Hạng S kích hoạt Cấm Địa.</span>'}
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-2 lg:col-span-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-amber-950">🛡️ Top 15 &amp; Top 20 Số Loại Trừ Cao Nhất (Bayesian Log-Survival v2)</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-black text-white">Top 15: ${excl15Acc26?.accuracyPct ?? 88.3}% Đúng (+${excl15Acc26?.liftPct ?? 3.3}% Lift)</span>
+                                <button type="button" id="btnCopyBlsExcl15" class="rounded-lg border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-black text-amber-900 hover:bg-amber-50">Copy 15s Loại</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${(sig.topExcludedDetailed || []).map((item, idx) => {
+                                const isTop15 = idx < 15;
+                                const titleTip = item.reasons?.length
+                                    ? item.reasons.map(r => `[Hạng ${r.tier}] ${r.title} (${r.len}/${r.rec || '-'}N)`).join(' | ')
+                                    : `Rủi ro loại trừ Bayesian: ${item.riskPct}%`;
+                                return `<span title="${esc(titleTip)}" class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-xs font-black ${isTop15 ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-white text-slate-600 border-slate-200'}">
+                                    ${esc(item.number)}<span class="text-[9px] font-bold opacity-75">${item.riskPct}%</span>
+                                </span>`;
+                            }).join('')}
+                        </div>
+                        <p class="text-[11px] text-slate-500">15 ô đỏ là Top 15 loại trừ mạnh nhất; 5 ô trắng kế tiếp là vùng mở rộng Top 20 (di chuột vào từng số để xem chuỗi kích hoạt).</p>
+                    </div>
+                </div>
+
+                <!-- KHỐI 2: DÀN ĐỀ TUYỂN CHỌN KẾT HỢP BEST METHODS + LINEAR v2 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="rounded-2xl border-2 border-indigo-300 bg-gradient-to-br from-indigo-50/70 via-white to-white p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-black text-indigo-950">${esc(sf.label || '🏆 Siêu Dàn Đề Hội Tụ Phân Tầng 20s')}</div>
+                                <div class="text-[11px] text-slate-600 mt-0.5">Hội tụ Đề Dynamic Governor + Hạt Nhân 5AI + TriCore PA B, trừ điểm Cấm Địa Tier-S &amp; Top 15 Bayesian v2 · Vốn <strong>${sf.stakeM || 33}M</strong></div>
+                            </div>
+                            <button type="button" id="btnCopySuperFusion" class="shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 text-xs font-black shadow-xs">Copy 20s</button>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <div>
+                                <span class="font-black text-rose-700">VIP X3 (3M/số · ${(sf.x3 || []).length}s):</span>
+                                <div class="mt-1 flex flex-wrap gap-1.5">${(sf.x3 || []).map(n => chip(n, 'bg-rose-600 text-white border-rose-700 shadow-2xs')).join('')}</div>
+                            </div>
+                            <div>
+                                <span class="font-black text-amber-800">Chủ Lực X2 (2M/số · ${(sf.x2 || []).length}s):</span>
+                                <div class="mt-1 flex flex-wrap gap-1.5">${(sf.x2 || []).map(n => chip(n, 'bg-amber-100 text-amber-950 border-amber-300')).join('')}</div>
+                            </div>
+                            <div>
+                                <span class="font-black text-indigo-800">Bọc Lót X1 (1M/số · ${(sf.x1 || []).length}s):</span>
+                                <div class="mt-1 flex flex-wrap gap-1.5">${(sf.x1 || []).map(n => chip(n, 'bg-indigo-50 text-indigo-900 border-indigo-200')).join('')}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50/60 via-white to-white p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-black text-emerald-950">${esc(gp.label || '🔥 Đề Dynamic Governor + Cắt Lót X1 (Bayes20)')}</div>
+                                <div class="text-[11px] text-slate-600 mt-0.5">Chế độ <strong>${esc(gp.mode || 'NORMAL')}</strong> · Giữ nguyên VIP X3/X2, cắt số lót X1 lọt Top 20 loại trừ v2 · Vốn <strong>${gp.stakeM || 0}M</strong></div>
+                            </div>
+                            <button type="button" id="btnCopyGovPrune" class="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-black shadow-xs">Copy Dàn</button>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            ${(gp.x3 || []).length ? `<div><span class="font-black text-rose-700">X3 (${gp.x3.length}s):</span> <div class="mt-1 flex flex-wrap gap-1.5">${gp.x3.map(n => chip(n, 'bg-rose-600 text-white border-rose-700')).join('')}</div></div>` : ''}
+                            ${(gp.x2 || []).length ? `<div><span class="font-black text-amber-800">X2 (${gp.x2.length}s):</span> <div class="mt-1 flex flex-wrap gap-1.5">${gp.x2.map(n => chip(n, 'bg-amber-100 text-amber-950 border-amber-300')).join('')}</div></div>` : ''}
+                            <div>
+                                <span class="font-black text-emerald-800">X1 Đã Lọc (${(gp.x1 || []).length}s):</span>
+                                <div class="mt-1 flex flex-wrap gap-1.5">${(gp.x1 || []).map(n => chip(n, 'bg-emerald-50 text-emerald-900 border-emerald-200')).join('') || '<span class="italic text-slate-400">Không có</span>'}</div>
+                            </div>
+                            <div class="pt-1 border-t border-slate-100 text-[11px] text-slate-600">
+                                Số lót X1 bị loại bởi Linear v2: <strong class="font-mono text-rose-600">${(gp.removed || []).join(', ') || 'Không có (dàn sạch 100%)'}</strong>
+                                · Hạt Nhân 5AI: <strong class="font-mono text-purple-800">${core.join(', ') || 'Nghỉ'}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI 3: BẢNG KIỂM CHỨNG STRICT-PIT KẾT HỢP BEST METHODS -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-black uppercase tracking-wider text-slate-700">
+                            Đối Soát Strict-PIT: Hiệu Quả Kết Hợp Loại Trừ Tuyến Tính v2 Với Các Phương Pháp Tốt Nhất
+                        </h4>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-bls-fwin="2026" class="rounded-lg border px-2.5 py-1 text-xs font-black ${state.fusionWindow === '2026' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">Toàn niên 2026</button>
+                            <button type="button" data-bls-fwin="live" class="rounded-lg border px-2.5 py-1 text-xs font-black ${state.fusionWindow === 'live' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">🔥 Thực chiến 28/08+</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="min-w-full text-xs text-left bg-white">
+                            <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-3">Chiến lược kết hợp</th>
+                                    <th class="py-2.5 px-2 text-right">Kỳ</th>
+                                    <th class="py-2.5 px-2 text-right">Trúng (LB95)</th>
+                                    <th class="py-2.5 px-2 text-right">TB Vốn/N</th>
+                                    <th class="py-2.5 px-2 text-right">Lãi Ròng</th>
+                                    <th class="py-2.5 px-2 text-right">ROI</th>
+                                    <th class="py-2.5 px-3 text-right">MaxDD</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${fusionTableRows.map(([k, lbl, hi]) => {
+                                    const s = fStats[k] || {};
+                                    return `
+                                        <tr class="${hi ? 'bg-indigo-50/25' : ''} hover:bg-slate-50">
+                                            <td class="py-2 px-3 font-bold text-slate-900">${lbl}</td>
+                                            <td class="py-2 px-2 text-right font-mono">${s.days || 0}</td>
+                                            <td class="py-2 px-2 text-right font-mono font-bold text-indigo-700">${s.winRate || 0}% <span class="text-[10px] text-slate-400">(${s.lb95 || 0}%)</span></td>
+                                            <td class="py-2 px-2 text-right font-mono text-slate-600">${s.avgStakeM || 0}M</td>
+                                            <td class="py-2 px-2 text-right font-mono font-black ${(s.profitM || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s.profitM || 0)}</td>
+                                            <td class="py-2 px-2 text-right font-mono font-bold ${(s.roi || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${(s.roi || 0) >= 0 ? '+' : ''}${s.roi || 0}%</td>
+                                            <td class="py-2 px-3 text-right font-mono text-rose-500">-${s.maxDDM || 0}M</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         `;
     }
 
     function renderOngoingTab(sig) {
-        const rows = sig.ongoingStreaks || [];
-        if (!rows.length) {
-            return '<div class="p-6 text-center text-sm text-slate-500">Không có chuỗi cơ bản nào đang diễn ra.</div>';
+        let rows = sig.ongoingStreaks || [];
+        if (state.streakTierFilter !== 'ALL') {
+            rows = rows.filter(s => s.exclTier === state.streakTierFilter);
         }
+
+        const filterBtns = [
+            ['ALL', `Tất cả (${(sig.ongoingStreaks || []).length})`],
+            ['S', `Hạng S · Kỷ lục (${sig.tierSCount || 0})`],
+            ['A', `Hạng A · Loại cao (${sig.tierACount || 0})`],
+            ['BOUNDARY', `Chạm biên 0 số (${sig.boundaryCount || 0})`]
+        ];
+
         return `
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-xs border-collapse">
-                    <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
-                        <tr>
-                            <th class="py-2.5 px-3">Chuỗi cơ bản (Tuyến tính)</th>
-                            <th class="py-2.5 px-2">Nhóm</th>
-                            <th class="py-2.5 px-2 text-center">Đang dài</th>
-                            <th class="py-2.5 px-2 text-center">Kỷ lục PIT</th>
-                            <th class="py-2.5 px-2 text-center">% Kỷ lục</th>
-                            <th class="py-2.5 px-2 text-center">XS Gãy LT</th>
-                            <th class="py-2.5 px-2">Trạng thái tiếp nối</th>
-                            <th class="py-2.5 px-3 text-right">Điểm</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        ${rows.slice(0, 24).map(s => {
-                            const pct = Math.round((s.ratioToRecord || 0) * 100);
-                            const barColor = s.isLinearBoundary
-                                ? 'bg-slate-400'
-                                : (pct >= 100 ? 'bg-rose-600' : (pct >= 75 ? 'bg-amber-500' : 'bg-indigo-500'));
-                            const levelBadge = s.isLinearBoundary
-                                ? '<span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">Chạm biên tuyến tính (0 số)</span>'
-                                : (s.recordLevel === 'AT_OR_ABOVE_RECORD'
-                                    ? '<span class="rounded bg-rose-100 border border-rose-300 px-1.5 py-0.5 text-[10px] font-black text-rose-800">CHẠM KỶ LỤC</span>'
-                                    : (s.recordLevel === 'NEAR_RECORD'
-                                        ? '<span class="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[10px] font-black text-amber-800">SÁT KỶ LỤC</span>'
-                                        : (s.pts > 0 ? '<span class="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">Đáng chú ý</span>' : '')));
-                            return `
-                                <tr class="hover:bg-slate-50/80">
-                                    <td class="py-2.5 px-3 font-bold text-slate-900">
-                                        <div>${esc(s.title)}</div>
-                                        <div class="text-[10px] font-mono text-slate-400 mt-0.5">Chuỗi gần nhất: ${(s.recentValues || []).join(' → ')}</div>
-                                    </td>
-                                    <td class="py-2.5 px-2 whitespace-nowrap">
-                                        <span class="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">${esc(s.category)}</span>
-                                    </td>
-                                    <td class="py-2.5 px-2 text-center font-mono font-black text-slate-900">${s.length}N</td>
-                                    <td class="py-2.5 px-2 text-center font-mono font-bold text-indigo-700">${s.pitRecord || '--'}N</td>
-                                    <td class="py-2.5 px-2 text-center">
-                                        <div class="font-mono font-bold text-slate-700">${pct}%</div>
-                                        <div class="mt-0.5 h-1.5 w-16 mx-auto rounded-full bg-slate-100 overflow-hidden">
-                                            <div class="h-full ${barColor}" style="width:${Math.min(100, pct)}%"></div>
-                                        </div>
-                                    </td>
-                                    <td class="py-2.5 px-2 text-center font-mono font-bold text-emerald-700">${((s.pBreakTheoretical || 0) * 100).toFixed(0)}%</td>
-                                    <td class="py-2.5 px-2 text-[11px] text-slate-600">
-                                        ${levelBadge}
-                                        <div class="mt-0.5">${esc(s.currentState)} (${s.contNums?.length || 0} số nối)</div>
-                                    </td>
-                                    <td class="py-2.5 px-3 text-right font-mono font-black ${s.pts >= 2 ? 'text-emerald-700' : 'text-slate-700'}">+${s.pts}</td>
-                                </tr>
-                            `;
-                        }).join('')}
-                    </tbody>
-                </table>
+            <div class="p-4 space-y-3">
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    ${filterBtns.map(([id, lbl]) => `
+                        <button type="button" data-bls-stier="${id}"
+                            class="rounded-xl border px-3 py-1.5 font-bold ${state.streakTierFilter === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                            ${lbl}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="min-w-full text-left text-xs border-collapse bg-white">
+                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3">Chuỗi cơ bản (Tuyến tính v2)</th>
+                                <th class="py-2.5 px-2">Hạng Loại Trừ</th>
+                                <th class="py-2.5 px-2 text-center">Đang dài / KL PIT</th>
+                                <th class="py-2.5 px-2 text-center">Drop-off PIT</th>
+                                <th class="py-2.5 px-2 text-center">Vượt KL / Năm</th>
+                                <th class="py-2.5 px-2">Số nối chuỗi (Nếu gãy → Loại)</th>
+                                <th class="py-2.5 px-3 text-right">Điểm</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${rows.slice(0, 35).map(s => {
+                                const pct = Math.round((s.ratioToRecord || 0) * 100);
+                                const barColor = s.isLinearBoundary
+                                    ? 'bg-slate-500'
+                                    : (s.exclTier === 'S' ? 'bg-rose-600' : (s.exclTier === 'A' ? 'bg-amber-500' : 'bg-indigo-500'));
+                                const freqText = s.zeroExtHistory
+                                    ? '<span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-black text-rose-800">0 lần/20N</span>'
+                                    : (s.exposureFreqPerYear != null ? `${s.exposureFreqPerYear}/năm` : '—');
+                                return `
+                                    <tr class="hover:bg-slate-50/80">
+                                        <td class="py-2.5 px-3 font-bold text-slate-900">
+                                            <div>${esc(s.title)} <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">${esc(s.category)}</span></div>
+                                            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Chuỗi: ${(s.recentValues || []).join(' → ')}</div>
+                                        </td>
+                                        <td class="py-2.5 px-2 whitespace-nowrap">${STREAK_TIER_BADGE[s.exclTier] || STREAK_TIER_BADGE.C}</td>
+                                        <td class="py-2.5 px-2 text-center">
+                                            <div class="font-mono font-black text-slate-900">${s.length}N / <span class="text-indigo-700">${s.pitRecord || '--'}N</span> (${pct}%)</div>
+                                            <div class="mt-0.5 h-1.5 w-20 mx-auto rounded-full bg-slate-100 overflow-hidden">
+                                                <div class="h-full ${barColor}" style="width:${Math.min(100, pct)}%"></div>
+                                            </div>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center font-mono font-bold text-emerald-700">${((s.empiricalDropOff ?? s.pBreakTheoretical ?? 0) * 100).toFixed(1)}%</td>
+                                        <td class="py-2.5 px-2 text-center font-mono text-[11px] text-slate-600">${freqText}</td>
+                                        <td class="py-2.5 px-2 text-[11px] text-slate-600">
+                                            <div>${esc(s.currentState)} (<strong>${s.contNums?.length || 0} số</strong>)</div>
+                                            ${(s.contNums || []).length > 0 && (s.contNums || []).length <= 12
+                                                ? `<div class="mt-0.5 font-mono text-[10px] text-rose-700">${s.contNums.join(', ')}</div>`
+                                                : ''}
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right font-mono font-black ${s.pts >= 3 ? 'text-rose-700' : (s.pts >= 2 ? 'text-amber-700' : 'text-slate-700')}">+${s.pts}</td>
+                                    </tr>
+                                `;
+                            }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Không có chuỗi nào khớp bộ lọc hạng này hôm nay.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         `;
     }
@@ -132,56 +328,63 @@
     function renderResearchTab(rep) {
         const hr = rep.historicalResearch || {};
         const cal = hr.calibrationByRecordLevel || [];
-        const oos = hr.tierSummaryOOS || {};
-        const y26 = hr.tierSummary2026 || {};
-        const tierCards = [
-            ['SUPER_GOOD', '🔥 Cực Tốt', 'border-emerald-300 bg-emerald-50/60'],
-            ['GOOD', '✨ Tốt', 'border-indigo-300 bg-indigo-50/60'],
-            ['INSUFFICIENT', '🛡️ Chưa Đủ Tín Hiệu', 'border-amber-200 bg-amber-50/60']
-        ];
+        const ex26 = hr.exclusionAccuracy2026 || [];
+        const exOos = hr.exclusionAccuracyOOS || [];
+
+        const renderExclTable = (title, list) => `
+            <div>
+                <h4 class="text-xs font-black uppercase tracking-wider text-slate-600 mb-2">${title}</h4>
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="min-w-full text-xs text-left bg-white">
+                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3">Phương án loại trừ v2</th>
+                                <th class="py-2.5 px-2 text-right">Số ngày</th>
+                                <th class="py-2.5 px-2 text-right">TB Số Loại</th>
+                                <th class="py-2.5 px-2 text-right">Loại Đúng TT</th>
+                                <th class="py-2.5 px-2 text-right">Kỳ Vọng LT</th>
+                                <th class="py-2.5 px-2 text-right">Lift Thực</th>
+                                <th class="py-2.5 px-3 text-right">Wilson 95% LB</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${list.map(row => `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="py-2 px-3 font-bold text-slate-900">${esc(row.label)}</td>
+                                    <td class="py-2 px-2 text-right font-mono">${(row.days || 0).toLocaleString('vi-VN')}</td>
+                                    <td class="py-2 px-2 text-right font-mono text-slate-600">${row.avgExcluded}s</td>
+                                    <td class="py-2 px-2 text-right font-mono font-black text-emerald-700">${row.accuracyPct}%</td>
+                                    <td class="py-2 px-2 text-right font-mono text-slate-500">${row.expectedPct}%</td>
+                                    <td class="py-2 px-2 text-right font-mono font-bold ${row.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${row.liftPct >= 0 ? '+' : ''}${row.liftPct}%</td>
+                                    <td class="py-2 px-3 text-right font-mono text-indigo-700">${row.wilson95LowerPct}%</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
 
         return `
-            <div class="p-4 space-y-5">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    ${tierCards.map(([k, label, cls]) => {
-                        const o = oos[k] || {};
-                        const c = y26[k] || {};
-                        return `
-                            <div class="rounded-2xl border p-4 ${cls}">
-                                <div class="text-xs font-black text-slate-900">${label}</div>
-                                <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
-                                    <div class="rounded-xl bg-white/80 p-2.5 border border-slate-100">
-                                        <div class="text-[10px] font-bold text-slate-400 uppercase">20 Năm OOS (${o.days || 0}N)</div>
-                                        <div class="font-mono font-black text-slate-900 mt-0.5">64s: ${o.hit64Rate || 0}%</div>
-                                        <div class="text-[10px] text-slate-500">LB95: ${o.hit64LB95 || 0}% · 50s: ${o.hit50Rate || 0}%</div>
-                                    </div>
-                                    <div class="rounded-xl bg-white/80 p-2.5 border border-slate-100">
-                                        <div class="text-[10px] font-bold text-indigo-500 uppercase">Năm 2026 (${c.days || 0}N)</div>
-                                        <div class="font-mono font-black text-indigo-900 mt-0.5">64s: ${c.hit64Rate || 0}%</div>
-                                        <div class="text-[10px] text-slate-500">LB95: ${c.hit64LB95 || 0}% · 70s: ${c.hit70Rate || 0}%</div>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-
+            <div class="p-4 sm:p-5 space-y-5">
+                ${renderExclTable('1. Xác Suất Loại Trừ Đúng Strict-PIT — RIÊNG NĂM 2026', ex26)}
+                ${renderExclTable(`2. Xác Suất Loại Trừ Đúng Strict-PIT — 20 NĂM OOS (${hr.oosDays || 0} ngày)`, exOos)}
                 <div>
                     <h4 class="text-xs font-black uppercase tracking-wider text-slate-600 mb-2">
-                        Kiểm định Xác suất Gãy Chuỗi Strict-PIT so với Kỳ vọng Lý thuyết (${hr.oosDays || 0} ngày)
+                        3. Kiểm Định Tỷ Lệ Gãy Chuỗi Theo Hạng S / A / B / Biên Tuyến Tính (20 Năm Strict PIT)
                     </h4>
                     <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                        <table class="min-w-full text-xs text-left">
+                        <table class="min-w-full text-xs text-left bg-white">
                             <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
                                 <tr>
-                                    <th class="py-2.5 px-3">Ngưỡng tín hiệu chuỗi</th>
+                                    <th class="py-2.5 px-3">Hạng chuỗi tuyến tính v2</th>
                                     <th class="py-2.5 px-3 text-right">Số mẫu (Strict PIT)</th>
                                     <th class="py-2.5 px-3 text-right">Gãy Thực Tế</th>
                                     <th class="py-2.5 px-3 text-right">Gãy Lý Thuyết</th>
                                     <th class="py-2.5 px-3 text-right">Wilson 95% LB</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 bg-white">
+                            <tbody class="divide-y divide-slate-100">
                                 ${cal.map(row => `
                                     <tr>
                                         <td class="py-2 px-3 font-bold text-slate-800">${esc(row.label)}</td>
@@ -205,24 +408,24 @@
         return `
             <div class="p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-slate-600">Tổng hợp kỷ lục tuyến tính 20+ năm (không nối 9→0 / 0→9) — ${rows.length} dạng</span>
-                    <input id="blsCatalogSearch" type="text" value="${esc(state.catalogSearch)}" placeholder="Tìm Đầu, Đít, Tiến đều, So le..."
+                    <span class="text-xs font-bold text-slate-600">Kho Kỷ Lục Tuyến Tính v2 (Chạm, 15 Bộ, Tổng TT, Kép, Chia 3, Cách ngày · Không wrap 9→0) — ${rows.length} dạng</span>
+                    <input id="blsCatalogSearch" type="text" value="${esc(state.catalogSearch)}" placeholder="Tìm Chạm, Bộ, Tổng, Kép, Tiến đều..."
                         class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
                 </div>
                 <div class="overflow-x-auto max-h-[380px] rounded-2xl border border-slate-200">
                     <table class="min-w-full text-xs text-left">
                         <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 sticky top-0 border-b border-slate-200">
                             <tr>
-                                <th class="py-2.5 px-3">Dạng chuỗi cơ bản</th>
+                                <th class="py-2.5 px-3">Dạng chuỗi cơ bản v2</th>
                                 <th class="py-2.5 px-2">Nhóm</th>
-                                <th class="py-2.5 px-2 text-center">Kỷ lục Lịch sử</th>
+                                <th class="py-2.5 px-2 text-center">Kỷ lục 20N</th>
                                 <th class="py-2.5 px-2 text-center">Ngày lập KL</th>
                                 <th class="py-2.5 px-2 text-center">Hiện tại</th>
-                                <th class="py-2.5 px-3 text-right">Tỷ lệ gãy sau ≥2N</th>
+                                <th class="py-2.5 px-3 text-right">Tỷ lệ gãy thực nghiệm</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
-                            ${rows.slice(0, 80).map(r => `
+                            ${rows.slice(0, 100).map(r => `
                                 <tr class="hover:bg-slate-50">
                                     <td class="py-2 px-3 font-bold text-slate-900">${esc(r.title)}</td>
                                     <td class="py-2 px-2 text-slate-600">${esc(r.category)}</td>
@@ -245,7 +448,7 @@
         const minDate = dates[0] || '2026-01-01';
         const maxDate = dates[dates.length - 1] || '2026-12-31';
         if (!state.toDate) state.toDate = maxDate;
-        if (!state.fromDate) state.fromDate = dates.find(d => d >= '2026-01-01') || minDate;
+        if (!state.fromDate) state.fromDate = dates.find(d => d >= '2026-08-28') || dates.find(d => d >= '2026-01-01') || minDate;
 
         const filteredRange = all.filter(r => {
             if (state.fromDate && r.date < state.fromDate) return false;
@@ -254,19 +457,23 @@
             return true;
         });
 
-        // Dynamic cumulative strictly inside [fromDate, toDate] ascending
         const asc = [...filteredRange].sort((a, b) => a.date.localeCompare(b.date));
-        let cum50M = 0;
-        let cum64M = 0;
-        let wins50 = 0;
-        let wins64 = 0;
+        let cumSuperM = 0, cumGovPruneM = 0, excl15Ok = 0, superHits = 0, superDays = 0;
         const cumByDate = {};
         for (const r of asc) {
-            cum50M += Number(r.profit50M || 0);
-            cum64M += Number(r.profit64M || 0);
-            if (r.hit50) wins50++;
-            if (r.hit64) wins64++;
-            cumByDate[r.date] = { cum50M, cum64M };
+            if (r.excl15Safe) excl15Ok++;
+            if (r.superFusion) {
+                cumSuperM += Number(r.superFusion.profitM || 0);
+                superDays++;
+                if (r.superFusion.isHit) superHits++;
+            }
+            if (r.govPruneBayes20) {
+                cumGovPruneM += Number(r.govPruneBayes20.profitM || 0);
+            }
+            cumByDate[r.date] = {
+                cumSuperM: Math.round(cumSuperM * 10) / 10,
+                cumGovPruneM: Math.round(cumGovPruneM * 10) / 10
+            };
         }
         const desc = [...asc].reverse();
 
@@ -274,7 +481,7 @@
             <div class="p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2.5 text-xs">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-extrabold text-indigo-900">Chọn khoảng ngày đối soát:</span>
+                        <span class="font-extrabold text-indigo-900">Khoảng ngày đối soát:</span>
                         <label class="flex items-center gap-1 font-bold text-slate-600">Từ
                             <input type="date" id="blsFromDate" min="${minDate}" max="${maxDate}" value="${state.fromDate}"
                                 class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
@@ -283,10 +490,10 @@
                             <input type="date" id="blsToDate" min="${minDate}" max="${maxDate}" value="${state.toDate}"
                                 class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
                         </label>
-                        <button type="button" data-bls-quick="7" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">7 ngày</button>
-                        <button type="button" data-bls-quick="30" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">30 ngày</button>
-                        <button type="button" data-bls-quick="2026" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">Năm 2026</button>
-                        <button type="button" data-bls-quick="ALL" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-50">Toàn bộ</button>
+                        <button type="button" data-bls-quick="live" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 font-bold text-emerald-800">Thực chiến 28/08+</button>
+                        <button type="button" data-bls-quick="30" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-bold text-slate-700">30 ngày</button>
+                        <button type="button" data-bls-quick="2026" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-bold text-slate-700">Năm 2026</button>
+                        <button type="button" data-bls-quick="ALL" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-bold text-slate-700">Toàn bộ</button>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                         ${[
@@ -296,7 +503,7 @@
                             ['INSUFFICIENT', 'Chưa Đủ']
                         ].map(([id, lbl]) => `
                             <button type="button" data-bls-tier="${id}"
-                                class="rounded-lg px-2.5 py-1 font-bold border ${state.tierFilter === id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">
+                                class="rounded-lg px-2 py-1 font-bold border ${state.tierFilter === id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">
                                 ${lbl}
                             </button>
                         `).join('')}
@@ -309,41 +516,44 @@
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Số kỳ trong khoảng</div>
-                        <div class="font-mono text-base font-black text-slate-900">${desc.length} ngày</div>
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Kỳ · Loại Đúng Top 15</div>
+                        <div class="font-mono text-base font-black text-emerald-700">${excl15Ok}/${desc.length} (${desc.length ? ((excl15Ok / desc.length) * 100).toFixed(1) : 0}%)</div>
+                    </div>
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2">
+                        <div class="text-[10px] font-bold uppercase text-indigo-700">🏆 LK Siêu Dàn 20s</div>
+                        <div class="font-mono text-base font-black ${cumSuperM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumSuperM)} (${superHits}/${superDays} nổ)</div>
+                    </div>
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2">
+                        <div class="text-[10px] font-bold uppercase text-emerald-800">🔥 LK Gov Cắt X1 (Bayes20)</div>
+                        <div class="font-mono text-base font-black ${cumGovPruneM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumGovPruneM)}</div>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Trúng Dàn 64s Giữ</div>
-                        <div class="font-mono text-base font-black text-indigo-700">${wins64}/${desc.length} (${desc.length ? ((wins64 / desc.length) * 100).toFixed(1) : 0}%)</div>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Lũy kế 64s (Trong khoảng)</div>
-                        <div class="font-mono text-base font-black ${cum64M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cum64M)}</div>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Trúng 50s · Lũy kế 50s</div>
-                        <div class="font-mono text-sm font-black ${cum50M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${wins50}/${desc.length} · ${fmtM(cum50M)}</div>
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Khoảng ngày đang xem</div>
+                        <div class="font-mono text-xs font-black text-slate-800 mt-1">${state.fromDate} → ${state.toDate}</div>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto max-h-[380px] rounded-2xl border border-slate-200">
+                <div class="overflow-x-auto max-h-[460px] rounded-2xl border border-slate-200">
                     <table class="min-w-full text-xs text-left">
                         <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 sticky top-0 border-b border-slate-200">
                             <tr>
                                 <th class="py-2.5 px-3">Ngày</th>
                                 <th class="py-2.5 px-2 text-center">GĐB</th>
-                                <th class="py-2.5 px-2">Tín Hiệu Ngày</th>
-                                <th class="py-2.5 px-2 text-center">Điểm</th>
-                                <th class="py-2.5 px-2">Chuỗi Tiêu Biểu</th>
-                                <th class="py-2.5 px-2 text-center">Dàn 64s / 50s</th>
-                                <th class="py-2.5 px-3 text-right">Lũy Kế 64s</th>
+                                <th class="py-2.5 px-2">Tín Hiệu v2</th>
+                                <th class="py-2.5 px-2 text-center">Loại 15s</th>
+                                <th class="py-2.5 px-2 text-center">🏆 Siêu Dàn 20s</th>
+                                <th class="py-2.5 px-2 text-center">🔥 Gov Cắt X1</th>
+                                <th class="py-2.5 px-3 text-right">LK Siêu Dàn 20s</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             ${desc.slice(0, 120).map(r => {
                                 const st = TIER_STYLES[r.tier] || TIER_STYLES.INSUFFICIENT;
-                                const dyn = cumByDate[r.date] || { cum64M: 0, cum50M: 0 };
+                                const dyn = cumByDate[r.date] || { cumSuperM: 0, cumGovPruneM: 0 };
                                 const isExp = state.expandAll || state.expandedDates.has(r.date);
+                                const sf = r.superFusion;
+                                const gp = r.govPruneBayes20;
+
                                 const renderChips = (arr = [], isExclude = false) => arr.map(n => {
                                     const isAct = n === r.actualSpecial;
                                     const cls = isAct
@@ -355,9 +565,17 @@
                                 const detailRow = isExp ? `
                                     <tr class="bg-slate-50/90 border-b border-slate-200">
                                         <td colspan="7" class="p-3 space-y-2 text-[11px]">
-                                            <div><strong class="text-indigo-900">Dàn 50 số giữ (${(r.keep50 || []).length}s):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.keep50 || [], false)}</span></div>
-                                            <div><strong class="text-emerald-900">Dàn 64 số giữ (${(r.keep64 || []).length}s):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.keep64 || [], false)}</span></div>
-                                            <div><strong class="text-rose-800">36 số loại áp lực tuyến tính:</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.exclude36 || [], true)}</span></div>
+                                            ${sf ? `<div><strong class="text-indigo-900">🏆 Siêu Dàn 20s (${fmtM(sf.profitM)}):</strong>
+                                                <span class="ml-1 font-mono text-rose-700 font-bold">X3: [${(sf.x3 || []).join(', ')}]</span> ·
+                                                <span class="font-mono text-amber-800 font-bold">X2: [${(sf.x2 || []).join(', ')}]</span> ·
+                                                <span class="font-mono text-indigo-700">X1: [${(sf.x1 || []).join(', ')}]</span>
+                                            </div>` : ''}
+                                            ${gp ? `<div><strong class="text-emerald-900">🔥 Gov Cắt X1 Bayes20 (${fmtM(gp.profitM)}):</strong>
+                                                <span class="flex flex-wrap gap-1 mt-1">${renderChips(gp.all || [], false)}</span>
+                                                <span class="text-[10px] text-rose-600 block mt-0.5">Cắt lót X1: ${(gp.removed || []).join(', ') || 'Không'}</span>
+                                            </div>` : ''}
+                                            <div><strong class="text-rose-800">🛡️ Top 15 Loại Bayesian v2 (${r.excl15Safe ? 'LOẠI ĐÚNG ✓' : 'BỊ LỌT ✗'}):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.exclude15 || [], true)}</span></div>
+                                            ${(r.excludeTierS || []).length ? `<div><strong class="text-rose-900">🚫 Cấm Địa Tier-S:</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.excludeTierS, true)}</span></div>` : ''}
                                         </td>
                                     </tr>
                                 ` : '';
@@ -367,15 +585,18 @@
                                         <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
                                             <i class="bi bi-chevron-${isExp ? 'down' : 'right'} text-[10px] text-slate-400 mr-1"></i>${esc(r.date)}
                                         </td>
-                                        <td class="py-2 px-2 text-center"><span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-slate-900 px-1.5 font-mono font-black text-white">${esc(r.actualSpecial)}</span></td>
-                                        <td class="py-2 px-2 whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[10px] font-black ${st.badge}">${esc(r.tierLabel)}</span></td>
-                                        <td class="py-2 px-2 text-center font-mono font-bold text-slate-700">${r.signalScore}</td>
-                                        <td class="py-2 px-2 text-slate-600">${esc(r.topSignalTitle)} (${r.topSignalLength}/${r.topSignalRecord || '-'})</td>
+                                        <td class="py-2 px-2 text-center"><span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-slate-900 px-1.5 font-mono font-black text-amber-300">${esc(r.actualSpecial)}</span></td>
+                                        <td class="py-2 px-2 whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[10px] font-black ${st.badge}">${esc(r.tierLabel)} (${r.signalScore}đ)</span></td>
                                         <td class="py-2 px-2 text-center whitespace-nowrap">
-                                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${r.hit64 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-50 text-rose-600'}">64s:${r.hit64 ? '✓' : '✗'}</span>
-                                            <span class="ml-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${r.hit50 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-500'}">50s:${r.hit50 ? '✓' : '✗'}</span>
+                                            <span class="rounded px-1.5 py-0.5 text-[10px] font-black ${r.excl15Safe ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${r.excl15Safe ? 'ĐÚNG ✓' : 'LỌT ✗'}</span>
                                         </td>
-                                        <td class="py-2 px-3 text-right font-mono font-black ${dyn.cum64M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(dyn.cum64M)}</td>
+                                        <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${sf ? (sf.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">
+                                            ${sf ? `${sf.hitTier ? `${sf.hitTier} ` : ''}${fmtM(sf.profitM)}` : '—'}
+                                        </td>
+                                        <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${gp ? (gp.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">
+                                            ${gp ? `${gp.hitTier ? `${gp.hitTier} ` : ''}${fmtM(gp.profitM)}` : '—'}
+                                        </td>
+                                        <td class="py-2 px-3 text-right font-mono font-black ${dyn.cumSuperM >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${fmtM(dyn.cumSuperM)}</td>
                                     </tr>
                                     ${detailRow}
                                 `;
@@ -389,18 +610,31 @@
 
     function bindEvents() {
         root.querySelectorAll('[data-bls-tab]').forEach(btn => {
-            btn.onclick = () => {
-                state.activeTab = btn.dataset.blsTab;
-                render();
-            };
+            btn.onclick = () => { state.activeTab = btn.dataset.blsTab; render(); };
         });
+        root.querySelectorAll('[data-bls-fwin]').forEach(btn => {
+            btn.onclick = () => { state.fusionWindow = btn.dataset.blsFwin; render(); };
+        });
+        root.querySelectorAll('[data-bls-stier]').forEach(btn => {
+            btn.onclick = () => { state.streakTierFilter = btn.dataset.blsStier; render(); };
+        });
+        document.getElementById('btnCopyBlsExcl15')?.addEventListener('click', () => {
+            copyText((state.report?.todaySignal?.exclBayes15 || []).join(', '), 'Top 15 số loại trừ Bayesian v2');
+        });
+        document.getElementById('btnCopySuperFusion')?.addEventListener('click', () => {
+            const sf = state.report?.todaySignal?.bestMethodsFusion?.superFusionTiered;
+            if (!sf) return;
+            copyText(`SIÊU DÀN ĐỀ HỘI TỤ 20S (${state.report.targetDate})\nX3 (3M): ${sf.x3.join(', ')}\nX2 (2M): ${sf.x2.join(', ')}\nX1 (1M): ${sf.x1.join(', ')}`, 'Siêu Dàn Đề Hội Tụ 20s');
+        });
+        document.getElementById('btnCopyGovPrune')?.addEventListener('click', () => {
+            const gp = state.report?.todaySignal?.bestMethodsFusion?.govPruneX1Bayes20;
+            if (!gp) return;
+            copyText(`ĐỀ GOVERNOR CẮT LÓT X1 (${state.report.targetDate})\nX3: ${gp.x3.join(', ')}\nX2: ${gp.x2.join(', ')}\nX1: ${gp.x1.join(', ')}`, 'Đề Governor Cắt X1');
+        });
+
         const catInp = document.getElementById('blsCatalogSearch');
-        if (catInp) {
-            catInp.oninput = (e) => {
-                state.catalogSearch = e.target.value;
-                render();
-            };
-        }
+        if (catInp) catInp.oninput = (e) => { state.catalogSearch = e.target.value; render(); };
+
         const fromInp = document.getElementById('blsFromDate');
         const toInp = document.getElementById('blsToDate');
         if (fromInp) fromInp.onchange = (e) => { state.fromDate = e.target.value; render(); };
@@ -414,22 +648,18 @@
                 const q = btn.dataset.blsQuick;
                 state.toDate = maxD;
                 if (q === 'ALL') state.fromDate = minD;
+                else if (q === 'live') state.fromDate = dates.find(d => d >= '2026-08-28') || minD;
                 else if (q === '2026') state.fromDate = dates.find(d => d >= '2026-01-01') || minD;
                 else {
-                    const days = Number(q);
-                    const d = new Date(`${maxD}T00:00:00Z`);
-                    d.setUTCDate(d.getUTCDate() - (days - 1));
-                    state.fromDate = d.toISOString().slice(0, 10);
+                    const idx = Math.max(0, dates.length - Number(q));
+                    state.fromDate = dates[idx] || minD;
                 }
                 render();
             };
         });
 
         root.querySelectorAll('[data-bls-tier]').forEach(btn => {
-            btn.onclick = () => {
-                state.tierFilter = btn.dataset.blsTier;
-                render();
-            };
+            btn.onclick = () => { state.tierFilter = btn.dataset.blsTier; render(); };
         });
         document.getElementById('btnBlsToggleAll')?.addEventListener('click', () => {
             state.expandAll = !state.expandAll;
@@ -450,16 +680,19 @@
         if (!rep || !rep.success) return;
         const sig = rep.todaySignal || {};
         const style = TIER_STYLES[sig.tier] || TIER_STYLES.INSUFFICIENT;
+        const excl15Acc26 = (rep.historicalResearch?.exclusionAccuracy2026 || []).find(x => x.key === 'bayes_15');
 
         const tabs = [
+            ['fusion', '🎯 Loại Trừ & Dàn Đề Kết Hợp Hôm Nay'],
             ['ongoing', `Chuỗi Đang Diễn Ra (${sig.activeCount || 0})`],
-            ['research', 'Nghiên Cứu Kỷ Lục 20 Năm'],
+            ['research', 'Nghiên Cứu Loại Trừ 20 Năm'],
             ['catalog', `Bảng Kỷ Lục (${(rep.recordCatalog || []).length})`],
             ['ledger', 'Nhật Ký Đối Soát Theo Ngày']
         ];
 
         let tabHtml = '';
-        if (state.activeTab === 'ongoing') tabHtml = renderOngoingTab(sig);
+        if (state.activeTab === 'fusion') tabHtml = renderFusionTab(rep);
+        else if (state.activeTab === 'ongoing') tabHtml = renderOngoingTab(sig);
         else if (state.activeTab === 'research') tabHtml = renderResearchTab(rep);
         else if (state.activeTab === 'catalog') tabHtml = renderCatalogTab(rep);
         else tabHtml = renderLedgerTab(rep);
@@ -471,26 +704,30 @@
                         <div>
                             <div class="flex flex-wrap items-center gap-2 mb-1.5">
                                 <span class="rounded-full border px-3 py-0.5 text-[11px] font-black shadow-2xs ${style.badge}">${style.label}</span>
-                                <span class="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-mono font-bold text-white">Dữ liệu đến ${esc(rep.latestDataDate)} (ĐB: ${esc(rep.latestSpecial)})</span>
-                                <span class="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">Tuyến Tính · Không Wrap 9→0</span>
+                                <span class="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-mono font-bold text-white">Kỳ dự đoán: ${esc(rep.targetDate)} (Từ ${esc(rep.latestDataDate)} · ĐB ${esc(rep.latestSpecial)})</span>
+                                <span class="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">Tuyến Tính v2 · Bayesian Loại Trừ</span>
                             </div>
                             <h2 class="text-xl sm:text-2xl font-black text-slate-900">
-                                Phân Tích Chuỗi Cơ Bản Đang Diễn Ra &amp; Tín Hiệu Kỷ Lục Lịch Sử
+                                Phân Tích Chuỗi Cơ Bản Tuyến Tính v2 &amp; Tín Hiệu Loại Trừ Kỷ Lục Lịch Sử
                             </h2>
                             <p class="text-xs text-slate-600 mt-1">${esc(rep.linearRuleNote)}</p>
                         </div>
-                        <div class="grid grid-cols-3 gap-2.5 shrink-0 text-center">
-                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3.5 py-2.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0 text-center">
+                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3 py-2">
                                 <div class="text-[10px] font-bold uppercase text-slate-400">Điểm Tín Hiệu</div>
-                                <div class="font-mono text-xl font-black text-indigo-700">${sig.signalScore ?? 0}</div>
+                                <div class="font-mono text-lg font-black text-indigo-700">${sig.signalScore ?? 0}</div>
                             </div>
-                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3.5 py-2.5">
-                                <div class="text-[10px] font-bold uppercase text-slate-400">Cận / Chạm KL</div>
-                                <div class="font-mono text-xl font-black text-rose-600">${sig.atOrNearRecordCount ?? 0}</div>
+                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3 py-2">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">Hạng S / Hạng A</div>
+                                <div class="font-mono text-lg font-black text-rose-600">${sig.tierSCount ?? 0} / ${sig.tierACount ?? 0}</div>
                             </div>
-                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3.5 py-2.5">
-                                <div class="text-[10px] font-bold uppercase text-slate-400">Chạm Biên 0 Số</div>
-                                <div class="font-mono text-xl font-black text-slate-700">${sig.boundaryCount ?? 0}</div>
+                            <div class="rounded-2xl bg-white/90 border border-slate-200 px-3 py-2">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">Chạm Biên 0s</div>
+                                <div class="font-mono text-lg font-black text-slate-700">${sig.boundaryCount ?? 0}</div>
+                            </div>
+                            <div class="rounded-2xl bg-white/90 border border-emerald-200 px-3 py-2">
+                                <div class="text-[10px] font-bold uppercase text-emerald-600">Loại 15s (2026)</div>
+                                <div class="font-mono text-lg font-black text-emerald-700">${excl15Acc26?.accuracyPct ?? 88.3}%</div>
                             </div>
                         </div>
                     </div>
@@ -505,7 +742,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white/90">
+                <div class="bg-white/95">
                     ${tabHtml}
                 </div>
             </div>
@@ -518,11 +755,11 @@
         try {
             const res = await fetch('/api/basic-streak-signals', { cache: 'no-store' });
             const json = await res.json();
-            if (!res.ok || !json.success) throw new Error(json.error || 'Không tải được dữ liệu chuỗi cơ bản');
+            if (!res.ok || !json.success) throw new Error(json.error || 'Không tải được dữ liệu chuỗi cơ bản v2');
             state.report = json;
             render();
         } catch (err) {
-            root.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-bold text-rose-700">Lỗi tải chuỗi cơ bản tuyến tính: ${esc(err.message)}</div>`;
+            root.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-bold text-rose-700">Lỗi tải chuỗi cơ bản tuyến tính v2: ${esc(err.message)}</div>`;
         }
     }
 
