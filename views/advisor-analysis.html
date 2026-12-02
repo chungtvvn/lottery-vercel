@@ -870,6 +870,33 @@
                 </div>
             </div>
 
+            <!-- Bộ Chọn Khoảng Ngày (Từ Ngày - Đến Ngày) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 mb-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-slate-700 flex items-center gap-1">
+                        <i class="bi bi-calendar-range text-indigo-600"></i> Xem Lũy Kế Khoảng Ngày:
+                    </span>
+                    <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs font-mono">
+                        <span class="text-slate-400 text-[11px] font-bold">Từ:</span>
+                        <input type="date" id="shadowDiaryFromDate" class="border-0 bg-transparent text-slate-800 font-bold focus:outline-none text-xs cursor-pointer">
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs font-mono">
+                        <span class="text-slate-400 text-[11px] font-bold">Đến:</span>
+                        <input type="date" id="shadowDiaryToDate" class="border-0 bg-transparent text-slate-800 font-bold focus:outline-none text-xs cursor-pointer">
+                    </div>
+                    <span class="text-[11px] text-slate-500 font-sans italic" id="shadowDiaryDateRangeInfo">(Mặc định đến ngày hiện tại)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" class="btn-shadow-quick-date px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] transition shadow-2xs cursor-pointer" data-range="7d">7 ngày qua</button>
+                    <button type="button" class="btn-shadow-quick-date px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] transition shadow-2xs cursor-pointer" data-range="30d">30 ngày qua</button>
+                    <button type="button" class="btn-shadow-quick-date px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition shadow-2xs cursor-pointer" data-range="from0710">Từ 07/10</button>
+                    <button type="button" class="btn-shadow-quick-date px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] transition shadow-2xs cursor-pointer" data-range="all">Toàn bộ</button>
+                    <button type="button" id="btnResetShadowDiaryDate" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-[11px] transition cursor-pointer flex items-center gap-1">
+                        <i class="bi bi-arrow-counterclockwise"></i> Hôm nay
+                    </button>
+                </div>
+            </div>
+
             <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse">
                     <thead id="shadowLedgerThead">

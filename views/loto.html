@@ -724,6 +724,19 @@
                 </div>
                 <div id="liveMethodTabs" class="flex flex-wrap gap-2" aria-label="Chọn phương pháp nhật ký Lô"></div>
             </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-6 py-2.5 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-slate-700">Khoảng ngày đối soát:</span>
+                    <label class="flex items-center gap-1 font-bold text-slate-600">Từ
+                        <input id="lotoLiveFromDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                    </label>
+                    <label class="flex items-center gap-1 font-bold text-slate-600">Đến
+                        <input id="lotoLiveToDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                    </label>
+                    <button id="btnResetLotoLiveDate" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-50">Đặt lại</button>
+                </div>
+                <div id="lotoLiveRangeSummary" class="font-mono text-xs font-black text-slate-700"></div>
+            </div>
             <div id="liveSummary" class="grid gap-3 border-b border-slate-100 p-5 md:grid-cols-3 xl:grid-cols-6 bg-slate-50/50"></div>
             <div id="liveList" class="divide-y divide-slate-100 p-4"></div>
             <div id="livePagination" class="border-t border-slate-100 bg-slate-50/80 p-4 flex flex-wrap items-center justify-center gap-3"></div>

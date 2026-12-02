@@ -23,6 +23,8 @@
     const expandedLedgerDates = new Set();
     const activeStratInSlip = {}; // { [date]: 'tri_paB' | 'tri_paD' | 'tri_paD2' | 'tri_base' | 'ss17_base' | 'ss15_base' }
     let ledgerMonthFilter = 'ALL';
+    let ledgerFromDate = null;
+    let ledgerToDate = null;
     let ledgerOutcomeFilter = 'ALL';
     let ledgerParityFilter = 'ALL';
     let ledgerSearchVal = '';
@@ -37,6 +39,8 @@
     const expandedLotoLedgerDates = new Set();
     const activeLotoStratInSlip = {};
     let lotoLedgerMonthFilter = 'ALL';
+    let lotoLedgerFromDate = null;
+    let lotoLedgerToDate = null;
     let lotoLedgerOutcomeFilter = 'ALL';
     let lotoLedgerSearchVal = '';
 
@@ -979,6 +983,10 @@
             if (ledgerGovFilter === 'SKILL' && !row.governor?.isSkill) return false;
             if (ledgerGovFilter === 'NORMAL' && row.governor?.isSkill) return false;
 
+            // Lọc khoảng ngày (Từ ngày - Đến ngày)
+            if (ledgerFromDate && row.date < ledgerFromDate) return false;
+            if (ledgerToDate && row.date > ledgerToDate) return false;
+
             // Lọc tháng
             if (ledgerMonthFilter !== 'ALL') {
                 if (!row.date.startsWith(ledgerMonthFilter)) return false;
@@ -1380,7 +1388,34 @@
         const tbody = document.getElementById('ledgerTableBody');
         const countBadge = document.getElementById('ledgerCountBadge');
         const pagingInfo = document.getElementById('ledgerPagingInfo');
+        const dynSummaryEl = document.getElementById('deLedgerDynamicRangeSummary');
         const allList = currentReport?.settledLedger || [];
+
+        const allDates = allList.map(r => r.date).filter(Boolean).sort();
+        const minD = allDates[0] || '2026-01-01';
+        const maxD = allDates[allDates.length - 1] || '2026-12-31';
+        if (!ledgerFromDate) ledgerFromDate = minD;
+        if (!ledgerToDate) ledgerToDate = maxD;
+        const fromEl = document.getElementById('deLedgerFromDate');
+        const toEl = document.getElementById('deLedgerToDate');
+        if (fromEl) { fromEl.min = minD; fromEl.max = maxD; fromEl.value = ledgerFromDate; }
+        if (toEl) { toEl.min = minD; toEl.max = maxD; toEl.value = ledgerToDate; }
+
+        // Tính lũy kế động theo thứ tự tăng dần trong khoảng [ledgerFromDate, ledgerToDate]
+        const dateScoped = allList.filter(r => (!ledgerFromDate || r.date >= ledgerFromDate) && (!ledgerToDate || r.date <= ledgerToDate));
+        const dynCumByDate = {};
+        let runCumM = 0;
+        let runWins = 0;
+        [...dateScoped].sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+            const dp = Number(r.triCore?.paB?.profitM ?? r.dailyProfitM?.tri_paB ?? 0);
+            runCumM += dp;
+            if (r.triCore?.paB?.isHit) runWins++;
+            dynCumByDate[r.date] = Math.round(runCumM * 100) / 100;
+        });
+        if (dynSummaryEl) {
+            dynSummaryEl.innerHTML = `${dateScoped.length} kỳ · Thắng PA B: <strong>${runWins}/${dateScoped.length}</strong> · Lũy kế đoạn chọn: <span class="${runCumM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${runCumM >= 0 ? '+' : ''}${Math.round(runCumM)}M</span>`;
+        }
+
         const filtered = getFilteredLedgerRows();
 
         if (countBadge) {
@@ -1421,7 +1456,7 @@
             const ss15 = row.sweetSpot?.s15_base;
             const isExpanded = expandedLedgerDates.has(row.date);
 
-            const accumM = row.accumProfitM?.tri_paB ?? 0;
+            const accumM = dynCumByDate[row.date] ?? (row.accumProfitM?.tri_paB ?? 0);
             const accumClass = accumM >= 0 ? 'text-emerald-700 font-black' : 'text-rose-600 font-bold';
 
             html += `
@@ -1748,6 +1783,14 @@
             list = list.filter(r => !r.consensus?.isConsensusTop1);
         }
 
+        // Lọc khoảng ngày (Từ ngày - Đến ngày)
+        if (lotoLedgerFromDate) {
+            list = list.filter(r => r.date && r.date >= lotoLedgerFromDate);
+        }
+        if (lotoLedgerToDate) {
+            list = list.filter(r => r.date && r.date <= lotoLedgerToDate);
+        }
+
         // Lọc tháng
         if (lotoLedgerMonthFilter !== 'ALL') {
             list = list.filter(r => r.date && r.date.startsWith(lotoLedgerMonthFilter));
@@ -1789,9 +1832,34 @@
         const tbody = document.getElementById('lotoLedgerTableBody');
         const countBadge = document.getElementById('lotoLedgerCountBadge');
         const pagingInfo = document.getElementById('lotoLedgerPagingInfo');
+        const lotoDynSummaryEl = document.getElementById('lotoLedgerDynamicRangeSummary');
         if (!tbody || !currentReport?.loto) return;
 
         const allList = currentReport.loto.settledLedger || [];
+        const allDates = allList.map(r => r.date).filter(Boolean).sort();
+        const minD = allDates[0] || '2026-01-01';
+        const maxD = allDates[allDates.length - 1] || '2026-12-31';
+        if (!lotoLedgerFromDate) lotoLedgerFromDate = minD;
+        if (!lotoLedgerToDate) lotoLedgerToDate = maxD;
+        const lFromEl = document.getElementById('lotoLedgerFromDate');
+        const lToEl = document.getElementById('lotoLedgerToDate');
+        if (lFromEl) { lFromEl.min = minD; lFromEl.max = maxD; lFromEl.value = lotoLedgerFromDate; }
+        if (lToEl) { lToEl.min = minD; lToEl.max = maxD; lToEl.value = lotoLedgerToDate; }
+
+        const dateScoped = allList.filter(r => (!lotoLedgerFromDate || r.date >= lotoLedgerFromDate) && (!lotoLedgerToDate || r.date <= lotoLedgerToDate));
+        const lotoDynCumByDate = {};
+        let runLotoCumM = 0;
+        let runLotoWins = 0;
+        [...dateScoped].sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+            const pK = Number(r.triCore?.top1?.profitK ?? 0);
+            runLotoCumM += pK / 1000;
+            if (r.triCore?.top1?.isWin) runLotoWins++;
+            lotoDynCumByDate[r.date] = Math.round(runLotoCumM * 100) / 100;
+        });
+        if (lotoDynSummaryEl) {
+            lotoDynSummaryEl.innerHTML = `${dateScoped.length} kỳ · Nổ Lô Top1: <strong>${runLotoWins}/${dateScoped.length}</strong> · Lũy kế đoạn chọn: <span class="${runLotoCumM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${runLotoCumM >= 0 ? '+' : ''}${Math.round(runLotoCumM)}M</span>`;
+        }
+
         const filtered = getFilteredLotoLedgerRows();
 
         if (countBadge) {
@@ -1841,7 +1909,7 @@
             const tri7 = row.triCore?.top7;
             const penta7 = row.ai5Ensemble?.top7;
 
-            const accumM = row.accumProfitM?.tri_top1 ?? 0;
+            const accumM = lotoDynCumByDate[d] ?? (row.accumProfitM?.tri_top1 ?? 0);
             const accumClass = accumM >= 0 ? 'text-emerald-700 font-black' : 'text-rose-600 font-bold';
 
             html += `
@@ -2160,6 +2228,24 @@
             renderLotoSummaryTable();
         });
 
+        // Khoảng ngày Lô (Từ ngày - Đến ngày)
+        document.getElementById('lotoLedgerFromDate')?.addEventListener('change', (e) => {
+            lotoLedgerFromDate = e.target.value;
+            lotoLedgerLimit = 30;
+            renderLotoLedgerTable();
+        });
+        document.getElementById('lotoLedgerToDate')?.addEventListener('change', (e) => {
+            lotoLedgerToDate = e.target.value;
+            lotoLedgerLimit = 30;
+            renderLotoLedgerTable();
+        });
+        document.getElementById('btnResetLotoLedgerDate')?.addEventListener('click', () => {
+            lotoLedgerFromDate = null;
+            lotoLedgerToDate = null;
+            lotoLedgerLimit = 30;
+            renderLotoLedgerTable();
+        });
+
         // Bộ lọc tháng Lô
         document.getElementById('lotoLedgerMonthFilter')?.addEventListener('change', (e) => {
             lotoLedgerMonthFilter = e.target.value;
@@ -2294,6 +2380,24 @@
                 btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Cập Nhật Dữ Liệu';
                 btn.disabled = false;
             });
+        });
+
+        // Khoảng ngày Đề (Từ ngày - Đến ngày)
+        document.getElementById('deLedgerFromDate')?.addEventListener('change', (e) => {
+            ledgerFromDate = e.target.value;
+            ledgerLimit = 30;
+            renderLedgerTable();
+        });
+        document.getElementById('deLedgerToDate')?.addEventListener('change', (e) => {
+            ledgerToDate = e.target.value;
+            ledgerLimit = 30;
+            renderLedgerTable();
+        });
+        document.getElementById('btnResetDeLedgerDate')?.addEventListener('click', () => {
+            ledgerFromDate = null;
+            ledgerToDate = null;
+            ledgerLimit = 30;
+            renderLedgerTable();
         });
 
         // Bộ lọc tháng

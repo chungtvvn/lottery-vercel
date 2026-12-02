@@ -10,7 +10,14 @@
         performanceVisible: false,
         performanceLoading: false,
         performancePeriod: 'monthly',
-        performancePayload: null
+        performancePayload: null,
+        fromDate: null,
+        toDate: null
+    };
+    const toIsoDate = (val) => {
+        const s = String(val || '').trim();
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s.split('/').reverse().join('-');
+        return s.slice(0, 10);
     };
     const BET_PER_NUMBER_K = 1000;
     const HOLD_LOSS_MULTIPLIER = 70;
@@ -850,16 +857,41 @@
         }
     }
 
+    function getFilteredHistory() {
+        const all = state.history || [];
+        const dates = all.map(r => toIsoDate(r.predictionIsoDate || r.predictionDate)).filter(Boolean).sort();
+        const minD = dates[0] || '2026-01-01';
+        const maxD = dates[dates.length - 1] || '2026-12-31';
+        if (!state.fromDate) {
+            const limit = state.historyLimit || 90;
+            const idx = limit >= dates.length ? 0 : Math.max(0, dates.length - limit);
+            state.fromDate = dates[idx] || minD;
+        }
+        if (!state.toDate) state.toDate = maxD;
+
+        const fromInp = el('simFromDate');
+        const toInp = el('simToDate');
+        if (fromInp) { fromInp.min = minD; fromInp.max = maxD; fromInp.value = state.fromDate; }
+        if (toInp) { toInp.min = minD; toInp.max = maxD; toInp.value = state.toDate; }
+
+        return all.filter(r => {
+            const iso = toIsoDate(r.predictionIsoDate || r.predictionDate);
+            if (state.fromDate && iso && iso < state.fromDate) return false;
+            if (state.toDate && iso && iso > state.toDate) return false;
+            return true;
+        });
+    }
+
     function renderDashboard() {
         showError('');
         renderPerformanceReport();
-        const historyLimit = state.historyLimit || 90;
-        const history = (state.history || []).slice(0, historyLimit);
+        const all = state.history || [];
+        const history = getFilteredHistory();
         const countEl = el('historyDaysCount');
         if (countEl) {
-            countEl.textContent = historyLimit >= (state.history || []).length ? `${history.length} ngày (tất cả)` : `${history.length} ngày`;
+            countEl.textContent = `${history.length} / ${all.length} ngày`;
         }
-        if (history.length === 0) {
+        if (all.length === 0) {
             el('summarySection').classList.add('hidden');
             el('detailsSection').classList.add('hidden');
             el('errorBox').innerHTML = `
@@ -925,7 +957,24 @@
 
         // 2. Render Table and Details Side-by-side
         el('detailsSection').classList.remove('hidden');
-        
+
+        // Tính lũy kế động theo thứ tự tăng dần ngày trong khoảng [fromDate, toDate]
+        const cumByKey = {};
+        let runningCum = 0;
+        [...history]
+            .sort((a, b) => toIsoDate(a.predictionIsoDate || a.predictionDate).localeCompare(toIsoDate(b.predictionIsoDate || b.predictionDate)))
+            .forEach(run => {
+                const s = getDisplaySummary(run, state.selectedMethod);
+                if (run.summary?.resolved && s && !s.missingMethod) {
+                    runningCum += Number(s.profit || 0);
+                    cumByKey[toIsoDate(run.predictionIsoDate || run.predictionDate)] = runningCum;
+                }
+            });
+        const simRangeSummary = el('simRangeSummary');
+        if (simRangeSummary) {
+            simRangeSummary.innerHTML = `${totalDays} kỳ kết toán · Lũy kế đoạn chọn: ${formatProfit(runningCum)}`;
+        }
+
         const detailsTable = el('detailsTable');
         detailsTable.innerHTML = '';
 
@@ -950,6 +999,12 @@
                 ? '<span class="text-slate-400 text-xs">Chưa có dữ liệu</span>'
                 : (run.summary?.resolved ? formatProfit(sum.profit) : '<span class="text-slate-450 font-medium">Chờ...</span>');
 
+            const isoKey = toIsoDate(run.predictionIsoDate || run.predictionDate);
+            const dynCum = cumByKey[isoKey];
+            const cumHtml = sum.missingMethod || !run.summary?.resolved || dynCum === undefined
+                ? '<span class="text-slate-400 text-xs">—</span>'
+                : formatProfit(dynCum);
+
             const row = document.createElement('tr');
             row.className = `cursor-pointer hover:bg-indigo-50/40 transition border-b border-slate-100 ${getHistoryRowClass(state.selectedIndex === idx, isPending)}`;
             row.innerHTML = `
@@ -968,6 +1023,7 @@
                     </div>
                 </td>
                 <td class="px-4 py-3.5 whitespace-nowrap text-right font-medium">${profitHtml}</td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-right font-black">${cumHtml}</td>
             `;
             row.addEventListener('click', () => {
                 selectRow(idx);
@@ -984,8 +1040,7 @@
     }
 
     function selectRow(index) {
-        const historyLimit = state.historyLimit || 90;
-        const history = (state.history || []).slice(0, historyLimit);
+        const history = getFilteredHistory();
         if (index < 0 || index >= history.length) return;
         state.selectedIndex = index;
         
@@ -1198,6 +1253,13 @@
         document.querySelectorAll('.history-limit-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.historyLimit = Number(btn.dataset.limit) || 90;
+                const dates = (state.history || []).map(r => toIsoDate(r.predictionIsoDate || r.predictionDate)).filter(Boolean).sort();
+                if (dates.length) {
+                    state.toDate = dates[dates.length - 1];
+                    state.fromDate = state.historyLimit >= dates.length
+                        ? dates[0]
+                        : (dates[Math.max(0, dates.length - state.historyLimit)] || dates[0]);
+                }
                 document.querySelectorAll('.history-limit-btn').forEach(b => {
                     if (Number(b.dataset.limit) === state.historyLimit) {
                         b.className = 'history-limit-btn px-3 py-1.5 rounded-lg transition bg-indigo-600 text-white shadow-xs';
@@ -1208,6 +1270,22 @@
                 state.selectedIndex = 0;
                 renderDashboard();
             });
+        });
+        el('simFromDate')?.addEventListener('change', (e) => {
+            state.fromDate = e.target.value;
+            state.selectedIndex = 0;
+            renderDashboard();
+        });
+        el('simToDate')?.addEventListener('change', (e) => {
+            state.toDate = e.target.value;
+            state.selectedIndex = 0;
+            renderDashboard();
+        });
+        el('btnResetSimDate')?.addEventListener('click', () => {
+            state.fromDate = null;
+            state.toDate = null;
+            state.selectedIndex = 0;
+            renderDashboard();
         });
 
         renderPerformanceReport();

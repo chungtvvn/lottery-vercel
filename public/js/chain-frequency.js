@@ -7,7 +7,9 @@
         performancePeriod: 'monthly',
         performancePayload: null,
         performanceLoading: false,
-        performanceVisible: false
+        performanceVisible: false,
+        liveFromDate: null,
+        liveToDate: null
     };
     const DE_BET_PER_NUMBER_K = 1000;
     const MIN_DE_WIN_MULTIPLIER = 70;
@@ -560,19 +562,71 @@
         `).join('') || '<div class="col-span-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Chưa có dòng thực tế nào được kết toán.</div>';
     }
 
+    function getFilteredLivePredictions() {
+        const allPredictions = state.payload?.livePredictions?.predictions || [];
+        const dates = allPredictions.map(r => r.predictionIsoDate || r.predictionDate || r.date).filter(Boolean).sort();
+        const minD = dates[0] || '2026-01-01';
+        const maxD = dates[dates.length - 1] || '2026-12-31';
+        if (!state.liveFromDate && state.liveLimit) {
+            const idx = Math.max(0, dates.length - Number(state.liveLimit));
+            state.liveFromDate = dates[idx] || minD;
+        } else if (!state.liveFromDate) {
+            state.liveFromDate = minD;
+        }
+        if (!state.liveToDate) state.liveToDate = maxD;
+
+        const fromEl = el('cfLiveFromDate');
+        const toEl = el('cfLiveToDate');
+        if (fromEl) { fromEl.min = minD; fromEl.max = maxD; fromEl.value = state.liveFromDate; }
+        if (toEl) { toEl.min = minD; toEl.max = maxD; toEl.value = state.liveToDate; }
+
+        return allPredictions
+            .filter(r => {
+                const d = r.predictionIsoDate || r.predictionDate || r.date || '';
+                if (state.liveFromDate && d < state.liveFromDate) return false;
+                if (state.liveToDate && d > state.liveToDate) return false;
+                return true;
+            })
+            .slice()
+            .sort((a, b) => String(b.predictionIsoDate || '').localeCompare(String(a.predictionIsoDate || '')));
+    }
+
     function renderLiveRows() {
         const allPredictions = state.payload?.livePredictions?.predictions || [];
-        const limit = state.liveLimit || 90;
-        const rows = allPredictions
-            .slice()
-            .sort((a, b) => String(b.predictionIsoDate).localeCompare(String(a.predictionIsoDate)))
-            .slice(0, limit);
+        const rows = getFilteredLivePredictions();
 
         const countEl = el('liveDaysCount');
         if (countEl) {
-            countEl.textContent = limit >= allPredictions.length ? `${rows.length} ngày (tất cả)` : `${rows.length} ngày`;
+            countEl.textContent = `${rows.length} / ${allPredictions.length} ngày`;
         }
         const key = getResultKey();
+        // Tính lũy kế động theo thứ tự tăng dần trong khoảng [liveFromDate, liveToDate]
+        const cumByDate = {};
+        let runCumK = 0;
+        let settledDays = 0;
+        [...rows].reverse().forEach(r => {
+            const rawRes = r.results?.[key];
+            const pred = r.strategies?.[state.strategy]?.holds?.[String(state.target)];
+            const snap = { ...(rawRes || {}), ...(pred || {}) };
+            const dNums = getDoubleNumbers(snap, { strategies: r.strategies });
+            snap.intersectionNumbers = dNums;
+            const res = rawRes ? adjustDeResult({
+                ...rawRes,
+                betNumbers: snap.betNumbers || [],
+                intersectionNumbers: dNums,
+                unitCount: (snap.betNumbers || []).length + dNums.length
+            }, state.target) : null;
+            if (r.status === 'settled' && res?.resolved) {
+                runCumK += Number(res.profitK || 0);
+                settledDays++;
+                cumByDate[r.predictionIsoDate || r.predictionDate || ''] = runCumK;
+            }
+        });
+        const rangeEl = el('cfLiveRangeSummary');
+        if (rangeEl) {
+            rangeEl.innerHTML = `${settledDays} kỳ kết toán · Lũy kế đoạn chọn: <span class="${runCumK >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(runCumK)}</span>`;
+        }
+
         el('liveRows').innerHTML = rows.map(row => {
             const rawResult = row.results?.[key];
             const prediction = row.strategies?.[state.strategy]?.holds?.[String(state.target)];
@@ -626,6 +680,11 @@
                             ${pending ? 'Chờ...' : fmtK(profit)}
                         </div>
                         <div class="mt-1 text-xs text-slate-500">${pending ? '-' : (result.hit ? 'Đánh thắng' : 'Đánh thua')}</div>
+                        ${!pending && cumByDate[row.predictionIsoDate || row.predictionDate || ''] !== undefined ? `
+                            <div class="mt-1 text-[11px] font-mono font-bold ${cumByDate[row.predictionIsoDate || row.predictionDate || ''] >= 0 ? 'text-indigo-700' : 'text-red-600'}">
+                                LK: ${fmtMoney(cumByDate[row.predictionIsoDate || row.predictionDate || ''])}
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             `;
@@ -746,12 +805,7 @@
 
     function summarizeLiveByPreset() {
         const presets = state.payload?.config?.presets || [];
-        const allLiveRows = state.payload?.livePredictions?.predictions || [];
-        const limit = state.liveLimit || 90;
-        const liveRows = allLiveRows
-            .slice()
-            .sort((a, b) => String(b.predictionIsoDate).localeCompare(String(a.predictionIsoDate)))
-            .slice(0, limit);
+        const liveRows = getFilteredLivePredictions();
         return presets.map(preset => {
             const key = `${preset.strategy}:hold${preset.target}`;
             const item = {
@@ -1128,6 +1182,16 @@
         document.querySelectorAll('.live-limit-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.liveLimit = Number(btn.dataset.limit) || 90;
+                const allDates = (state.payload?.livePredictions?.predictions || [])
+                    .map(r => r.predictionIsoDate || r.predictionDate || r.date)
+                    .filter(Boolean)
+                    .sort();
+                if (allDates.length) {
+                    state.liveToDate = allDates[allDates.length - 1];
+                    state.liveFromDate = state.liveLimit >= allDates.length
+                        ? allDates[0]
+                        : (allDates[Math.max(0, allDates.length - state.liveLimit)] || allDates[0]);
+                }
                 document.querySelectorAll('.live-limit-btn').forEach(b => {
                     if (Number(b.dataset.limit) === state.liveLimit) {
                         b.className = 'live-limit-btn px-3 py-1.5 rounded-lg transition bg-amber-500 text-white shadow-xs';
@@ -1138,6 +1202,22 @@
                 renderLiveSummary();
                 renderLiveRows();
             });
+        });
+        el('cfLiveFromDate')?.addEventListener('change', (e) => {
+            state.liveFromDate = e.target.value;
+            renderLiveSummary();
+            renderLiveRows();
+        });
+        el('cfLiveToDate')?.addEventListener('change', (e) => {
+            state.liveToDate = e.target.value;
+            renderLiveSummary();
+            renderLiveRows();
+        });
+        el('btnResetCfLiveDate')?.addEventListener('click', () => {
+            state.liveFromDate = null;
+            state.liveToDate = null;
+            renderLiveSummary();
+            renderLiveRows();
         });
         loadData();
     });

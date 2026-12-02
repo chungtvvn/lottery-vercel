@@ -300,9 +300,20 @@
 
     <!-- Actual Snapshot History -->
     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div class="border-b border-slate-100 pb-4">
-        <h2 class="text-lg font-black text-slate-900">Nhật Ký Snapshot Thực Tế Đã Kết Toán</h2>
-        <p class="mt-0.5 text-xs text-slate-500">Hiển thị kết quả đối soát thực tế sau giờ quay.</p>
+      <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-black text-slate-900">Nhật Ký Snapshot Thực Tế Đã Kết Toán</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Hiển thị kết quả đối soát thực tế sau giờ quay và lũy kế theo khoảng ngày đã chọn.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 px-3 py-1.5 text-xs">
+          <label class="flex items-center gap-1 font-bold text-slate-600">Từ
+            <input id="psFromDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
+          </label>
+          <label class="flex items-center gap-1 font-bold text-slate-600">Đến
+            <input id="psToDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
+          </label>
+          <button id="btnResetPsDate" type="button" class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50">Đặt lại</button>
+        </div>
       </div>
       <div id="performance-summary" class="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6"></div>
       <div id="history" class="mt-4 divide-y divide-slate-100"></div>

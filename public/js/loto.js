@@ -17,6 +17,8 @@
         selectedStrategy: 'metaCrossMethod',
         lotoPayload: null,
         liveLimit: 30,
+        liveFromDate: null,
+        liveToDate: null,
         selectedMonthlyTop: '6',
         xien4Mode: 'all',
         liveXienCluster: 'rec',
@@ -2312,10 +2314,36 @@
         const listRoot = document.getElementById('liveList');
         const tabsRoot = document.getElementById('liveMethodTabs');
         const paginationRoot = document.getElementById('livePagination');
+        const rangeSummaryRoot = document.getElementById('lotoLiveRangeSummary');
         const isXien4Tab = state.liveBetCount === 'xien4';
         const selectedCount = isXien4Tab ? 'xien4' : state.liveBetCount;
         const selectedKey = isXien4Tab ? 'xien4' : `top${selectedCount}`;
-        const summary = summarizeLiveAdjusted(live);
+
+        const allPredDates = (live.predictions || [])
+            .map(r => r.predictionIsoDate || r.predictionDate || r.date)
+            .filter(Boolean)
+            .sort();
+        const minLiveDate = allPredDates[0] || '2026-01-01';
+        const maxLiveDate = allPredDates[allPredDates.length - 1] || '2026-12-31';
+        if (!state.liveFromDate) state.liveFromDate = minLiveDate;
+        if (!state.liveToDate) state.liveToDate = maxLiveDate;
+
+        const liveFromEl = document.getElementById('lotoLiveFromDate');
+        const liveToEl = document.getElementById('lotoLiveToDate');
+        if (liveFromEl) { liveFromEl.min = minLiveDate; liveFromEl.max = maxLiveDate; liveFromEl.value = state.liveFromDate; }
+        if (liveToEl) { liveToEl.min = minLiveDate; liveToEl.max = maxLiveDate; liveToEl.value = state.liveToDate; }
+
+        const inSelectedRange = (r) => {
+            const d = r.predictionIsoDate || r.predictionDate || r.date || '';
+            if (state.liveFromDate && d < state.liveFromDate) return false;
+            if (state.liveToDate && d > state.liveToDate) return false;
+            return true;
+        };
+        const scopedLive = {
+            ...live,
+            predictions: (live.predictions || []).filter(inSelectedRange)
+        };
+        const summary = summarizeLiveAdjusted(scopedLive);
 
         if (tabsRoot) {
             const liveTabs = [
@@ -2441,14 +2469,16 @@
 
         if (!listRoot) return;
 
-        let rows = (live.predictions || []).slice();
+        let rows = (scopedLive.predictions || []).slice();
         const latestRec = data.nextPrediction;
         if (latestRec?.predictionDate) {
-            const hasToday = rows.some(r => (r.predictionIsoDate || r.predictionDate || r.date) === latestRec.predictionDate);
-            if (!hasToday) {
+            const d = latestRec.predictionDate;
+            const inRange = (!state.liveFromDate || d >= state.liveFromDate) && (!state.liveToDate || d <= state.liveToDate);
+            const hasToday = rows.some(r => (r.predictionIsoDate || r.predictionDate || r.date) === d);
+            if (inRange && !hasToday) {
                 rows.push({
-                    predictionIsoDate: latestRec.predictionDate,
-                    predictionDate: latestRec.predictionDate,
+                    predictionIsoDate: d,
+                    predictionDate: d,
                     dataIsoDate: latestRec.dataIsoDate || data.latestDataDate,
                     status: 'pending',
                     isLiveSnapshot: true,
@@ -2460,7 +2490,7 @@
             }
         }
 
-        // Chronological map for running live cumulative profit
+        // Chronological map for running cumulative profit inside [liveFromDate, liveToDate]
         const settledChronological = rows
             .filter(r => r.status !== 'pending')
             .sort((a, b) => {
@@ -2482,23 +2512,20 @@
 
         for (const r of settledChronological) {
             const dateStr = r.predictionIsoDate || r.predictionDate || r.date || '';
-            const isLive = r.isLiveSnapshot || r.sourceType === 'live-snapshot' || dateStr >= '2026-08-28';
             let profitK = 0;
             if (isXien4Tab) {
                 const x4 = r.xien4 || getRowXien4(r);
                 profitK = x4?.totalProfitK || 0;
-                if (isLive) {
-                    ['x1', 'x2', 'x3', 'x4', 'x5'].forEach(k => {
-                        const c = x4?.clusters?.[k];
-                        const cProfit = c?.profitK ?? (c?.hits >= 2 ? (c.hits === 4 ? 373000 : c.hits === 3 ? 73000 : 1000) : -11000);
-                        runningClusterLiveCumK[k] += Number(cProfit || 0);
-                    });
-                    const recX4 = r.recommendedXien4 || diaryMap.get(dateStr)?.xien4 || null;
-                    if (recX4) {
-                        runningRecLiveCumK += Number(recX4.profitK || 0);
-                    }
-                    liveCumClustersMap.set(dateStr, { ...runningClusterLiveCumK, rec: runningRecLiveCumK });
+                ['x1', 'x2', 'x3', 'x4', 'x5'].forEach(k => {
+                    const c = x4?.clusters?.[k];
+                    const cProfit = c?.profitK ?? (c?.hits >= 2 ? (c.hits === 4 ? 373000 : c.hits === 3 ? 73000 : 1000) : -11000);
+                    runningClusterLiveCumK[k] += Number(cProfit || 0);
+                });
+                const recX4 = r.recommendedXien4 || diaryMap.get(dateStr)?.xien4 || null;
+                if (recX4) {
+                    runningRecLiveCumK += Number(recX4.profitK || 0);
                 }
+                liveCumClustersMap.set(dateStr, { ...runningClusterLiveCumK, rec: runningRecLiveCumK });
             } else {
                 const m = r.methods?.[selectedKey] || {};
                 const hits = Number(m.hits || 0);
@@ -2506,10 +2533,15 @@
                 const payoutK = Number(m.payoutK || (hits * DEFAULT_LOTO_PAYOUT_K));
                 profitK = Number(m.profitK ?? (payoutK - stakeK));
             }
-            if (isLive) {
-                runningLiveCumK += profitK;
-                liveCumMap.set(dateStr, runningLiveCumK);
-            }
+            runningLiveCumK += profitK;
+            liveCumMap.set(dateStr, runningLiveCumK);
+        }
+
+        if (rangeSummaryRoot) {
+            const totalRangeCumK = isXien4Tab
+                ? ((state.liveXienCluster || 'rec') === 'rec' ? runningRecLiveCumK : (runningClusterLiveCumK[state.liveXienCluster] ?? runningLiveCumK))
+                : runningLiveCumK;
+            rangeSummaryRoot.innerHTML = `${settledChronological.length} kỳ đã kết toán · Lũy kế đoạn chọn: <span class="${totalRangeCumK >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${money(totalRangeCumK)}</span>`;
         }
 
         rows = rows.reverse();
@@ -2865,9 +2897,9 @@
                                 <span class="font-mono font-black ${profitK >= 0 ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-rose-600 bg-rose-50 border border-rose-200'} rounded-lg px-2.5 py-1">
                                     ${money(profitK)}
                                 </span>
-                                ${isLive && liveCumK !== undefined ? `
-                                    <span class="font-mono text-xs font-black ${liveCumK >= 0 ? 'text-emerald-800 bg-emerald-100/80 border border-emerald-300' : 'text-rose-800 bg-rose-100/80 border border-rose-300'} rounded-lg px-2.5 py-1" title="Lũy kế thực chiến Live tính từ 28/08/2026">
-                                        Lũy kế Live: ${money(liveCumK)}
+                                ${liveCumK !== undefined ? `
+                                    <span class="font-mono text-xs font-black ${liveCumK >= 0 ? 'text-emerald-800 bg-emerald-100/80 border border-emerald-300' : 'text-rose-800 bg-rose-100/80 border border-rose-300'} rounded-lg px-2.5 py-1" title="Lũy kế từ ${state.liveFromDate} đến ${dateStr}">
+                                        Lũy kế: ${money(liveCumK)}
                                     </span>
                                 ` : ''}
                             </div>
@@ -3012,5 +3044,18 @@
                 load({ strategy: selectEl.value });
             });
         }
+        document.getElementById('lotoLiveFromDate')?.addEventListener('change', (e) => {
+            state.liveFromDate = e.target.value;
+            if (state.lotoPayload) renderLive(state.lotoPayload);
+        });
+        document.getElementById('lotoLiveToDate')?.addEventListener('change', (e) => {
+            state.liveToDate = e.target.value;
+            if (state.lotoPayload) renderLive(state.lotoPayload);
+        });
+        document.getElementById('btnResetLotoLiveDate')?.addEventListener('click', () => {
+            state.liveFromDate = null;
+            state.liveToDate = null;
+            if (state.lotoPayload) renderLive(state.lotoPayload);
+        });
     });
 })();

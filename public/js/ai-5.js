@@ -11,6 +11,8 @@
     let _activeTf = 'full2026';      // 'full2026' | 'last30d' | 'last7d'
     let _activeChartRange = 'ALL';   // 'ALL' | '60' | '30'
     let _activeLedgerRange = '14';   // '7' | '14' | '30' | 'ALL'
+    let _ai5FromDate = null;
+    let _ai5ToDate = null;
     let _activeLedgerOutcome = 'ALL'; // 'ALL' | 'WIN' | 'LOSS'
     let _ledgerSearch = '';
     const _expandedDates = new Set();
@@ -674,10 +676,41 @@
         const strip = $('ai5LedgerSummaryStrip');
         if (!tbody) return;
 
-        let rows = data.ledger || [];
-        if (_activeLedgerRange !== 'ALL') {
-            rows = rows.slice(0, Number(_activeLedgerRange));
+        const allRows = data.ledger || [];
+        const allDates = allRows.map(r => r.date).filter(Boolean).sort();
+        const minAvail = allDates[0] || '2026-01-01';
+        const maxAvail = allDates[allDates.length - 1] || '2026-12-31';
+
+        if (!_ai5ToDate) _ai5ToDate = maxAvail;
+        if (!_ai5FromDate) {
+            if (_activeLedgerRange !== 'ALL') {
+                const idx = Math.max(0, allDates.length - Number(_activeLedgerRange));
+                _ai5FromDate = allDates[idx] || minAvail;
+            } else {
+                _ai5FromDate = minAvail;
+            }
         }
+
+        const fromInp = $('ai5FromDate');
+        const toInp = $('ai5ToDate');
+        if (fromInp) { fromInp.min = minAvail; fromInp.max = maxAvail; fromInp.value = _ai5FromDate; }
+        if (toInp) { toInp.min = minAvail; toInp.max = maxAvail; toInp.value = _ai5ToDate; }
+
+        const rangeRows = allRows.filter(r => {
+            if (_ai5FromDate && r.date < _ai5FromDate) return false;
+            if (_ai5ToDate && r.date > _ai5ToDate) return false;
+            return true;
+        });
+
+        // Compute dynamic running cumulative inside [_ai5FromDate, _ai5ToDate] ascending
+        const dynCumByDate = {};
+        let runningPureM = 0;
+        [...rangeRows].sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+            runningPureM += Number(r.pure?.profitM || 0);
+            dynCumByDate[r.date] = Math.round(runningPureM * 100) / 100;
+        });
+
+        let rows = rangeRows;
         if (_activeLedgerOutcome === 'WIN') {
             rows = rows.filter(r => r.pure?.isWin);
         } else if (_activeLedgerOutcome === 'LOSS') {
@@ -695,16 +728,16 @@
         }
 
         if (strip) {
-            const pureP = rows.reduce((s, r) => s + (r.pure?.profitM || 0), 0);
-            const pureWins = rows.filter(r => r.pure?.isWin).length;
-            const pureHits = rows.reduce((s, r) => s + (r.pure?.hits || 0), 0);
-            const top2P = rows.reduce((s, r) => s + (r.top2?.profitM || 0), 0);
-            const top6P = rows.reduce((s, r) => s + (r.top6?.profitM || 0), 0);
-            const deP = rows.reduce((s, r) => s + (r.deCore?.profitM || 0), 0);
+            const pureP = rangeRows.reduce((s, r) => s + (r.pure?.profitM || 0), 0);
+            const pureWins = rangeRows.filter(r => r.pure?.isWin).length;
+            const pureHits = rangeRows.reduce((s, r) => s + (r.pure?.hits || 0), 0);
+            const top2P = rangeRows.reduce((s, r) => s + (r.top2?.profitM || 0), 0);
+            const top6P = rangeRows.reduce((s, r) => s + (r.top6?.profitM || 0), 0);
+            const deP = rangeRows.reduce((s, r) => s + (r.deCore?.profitM || 0), 0);
 
             strip.innerHTML = `
-                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">Hiển thị: <strong>${rows.length}</strong> kỳ</span>
-                <span class="rounded-lg ${pureP >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} border px-2.5 py-1 text-xs font-black bm-tabular">🔥 Lô Gộp Đa Tầng 5 AI: ${fmtProfitShort(pureP)} (${pureWins}/${rows.length} lãi · ${pureHits} nháy)</span>
+                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">${fmtDateVi(_ai5FromDate)} → ${fmtDateVi(_ai5ToDate)} (<strong>${rangeRows.length}</strong> kỳ)</span>
+                <span class="rounded-lg ${pureP >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} border px-2.5 py-1 text-xs font-black bm-tabular">🔥 Lũy kế Đa Tầng 5AI: ${fmtProfitShort(pureP)} (${pureWins}/${rangeRows.length} lãi · ${pureHits} nháy)</span>
                 <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-bold text-amber-900 bm-tabular">⚡ Top 2: ${fmtProfitShort(top2P)}</span>
                 <span class="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-bold text-blue-900 bm-tabular">🎲 Top 6: ${fmtProfitShort(top6P)}</span>
                 <span class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1 text-xs font-bold text-purple-900 bm-tabular">🎯 Đề Hạt Nhân: ${fmtProfitShort(deP)}</span>
@@ -892,7 +925,7 @@
                     <td class="py-2.5 px-2 text-center">${renderPnlPill(r.top2, true)}</td>
                     <td class="py-2.5 px-2 text-center">${renderPnlPill(r.top6, true)}</td>
                     <td class="py-2.5 px-2 text-center">${renderPnlPill(r.deCore, false)}</td>
-                    <td class="py-2.5 pl-2 pr-4 text-right font-mono text-xs font-black bm-tabular ${r.pure.cumProfitM >= 0 ? 'text-blue-700' : 'text-rose-600'}">${fmtProfit(r.pure.cumProfitM)}</td>
+                    <td class="py-2.5 pl-2 pr-4 text-right font-mono text-xs font-black bm-tabular ${(dynCumByDate[r.date] ?? r.pure.cumProfitM) >= 0 ? 'text-blue-700' : 'text-rose-600'}" title="Lũy kế từ ${_ai5FromDate} đến ${r.date}">${fmtProfit(dynCumByDate[r.date] ?? r.pure.cumProfitM)}</td>
                 </tr>
                 ${detailRow}
             `;
@@ -928,10 +961,44 @@
         document.querySelectorAll('[data-ai5-ledger-range]').forEach(btn => {
             btn.addEventListener('click', () => {
                 _activeLedgerRange = btn.getAttribute('data-ai5-ledger-range');
+                const dates = (_data?.ledger || []).map(r => r.date).filter(Boolean).sort();
+                if (dates.length) {
+                    _ai5ToDate = dates[dates.length - 1];
+                    _ai5FromDate = _activeLedgerRange === 'ALL'
+                        ? dates[0]
+                        : (dates[Math.max(0, dates.length - Number(_activeLedgerRange))] || dates[0]);
+                }
                 document.querySelectorAll('[data-ai5-ledger-range]').forEach(b => b.classList.toggle('is-active', b === btn));
                 if (_data) renderDailyLedger(_data);
             });
         });
+
+        const ai5FromEl = $('ai5FromDate');
+        const ai5ToEl = $('ai5ToDate');
+        if (ai5FromEl) {
+            ai5FromEl.addEventListener('change', (e) => {
+                _ai5FromDate = e.target.value;
+                document.querySelectorAll('[data-ai5-ledger-range]').forEach(b => b.classList.remove('is-active'));
+                if (_data) renderDailyLedger(_data);
+            });
+        }
+        if (ai5ToEl) {
+            ai5ToEl.addEventListener('change', (e) => {
+                _ai5ToDate = e.target.value;
+                document.querySelectorAll('[data-ai5-ledger-range]').forEach(b => b.classList.remove('is-active'));
+                if (_data) renderDailyLedger(_data);
+            });
+        }
+        const resetAi5Btn = $('btnResetAi5Date');
+        if (resetAi5Btn) {
+            resetAi5Btn.addEventListener('click', () => {
+                _activeLedgerRange = '14';
+                _ai5FromDate = null;
+                _ai5ToDate = null;
+                document.querySelectorAll('[data-ai5-ledger-range]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-ai5-ledger-range') === '14'));
+                if (_data) renderDailyLedger(_data);
+            });
+        }
 
         document.querySelectorAll('[data-ai5-ledger-outcome]').forEach(btn => {
             btn.addEventListener('click', () => {

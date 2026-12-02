@@ -18,6 +18,13 @@
   let activeDistributionRecord = null;
   let currentMatrixFilter = 'all';
   let latestPayload = null;
+  let psFromDate = null;
+  let psToDate = null;
+  const toIso = (v) => {
+    const s = String(v || '').trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s.split('/').reverse().join('-');
+    return s.slice(0, 10);
+  };
 
   // Toast Helper
   function showToast(message) {
@@ -579,15 +586,69 @@
       };
     });
 
-    const summary = recordPayload.summary || {};
-    const profitClass = Number(summary.profitK || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700';
+    renderSnapshotLedger(recordPayload);
+  }
+
+  function renderSnapshotLedger(recordPayload) {
+    const allRecords = recordPayload?.records || [];
+    const dates = allRecords.map(r => toIso(r.predictionIsoDate || r.predictionDate)).filter(Boolean).sort();
+    const minD = dates[0] || '2026-01-01';
+    const maxD = dates[dates.length - 1] || '2026-12-31';
+    if (!psFromDate) psFromDate = minD;
+    if (!psToDate) psToDate = maxD;
+
+    const fromEl = el('psFromDate');
+    const toEl = el('psToDate');
+    if (fromEl) { fromEl.min = minD; fromEl.max = maxD; fromEl.value = psFromDate; }
+    if (toEl) { toEl.min = minD; toEl.max = maxD; toEl.value = psToDate; }
+
+    const scopedRecords = allRecords.filter(r => {
+      const iso = toIso(r.predictionIsoDate || r.predictionDate);
+      if (psFromDate && iso && iso < psFromDate) return false;
+      if (psToDate && iso && iso > psToDate) return false;
+      return true;
+    });
+
+    // Recompute summary metrics & dynamic running cumulative strictly across [psFromDate, psToDate]
+    const baseSummary = recordPayload.summary || {};
+    let settledDays = 0, wins = 0, losses = 0, top10Wins = 0, top20Wins = 0, stakeK = 0, payoutK = 0, runningCumK = 0;
+    const cumByDate = {};
+    scopedRecords
+      .slice()
+      .sort((a, b) => toIso(a.predictionIsoDate || a.predictionDate).localeCompare(toIso(b.predictionIsoDate || b.predictionDate)))
+      .forEach(record => {
+        const numbers = record.topNumbers || [];
+        const abstained = Boolean(record.abstained) || numbers.length !== 30;
+        const iso = toIso(record.predictionIsoDate || record.predictionDate);
+        if (!abstained && record.settled) {
+          settledDays += 1;
+          const betCount = numbers.length;
+          const dayStake = betCount * 1000;
+          const dayPayout = record.hit ? 84000 : 0;
+          stakeK += dayStake;
+          payoutK += dayPayout;
+          runningCumK += (dayPayout - dayStake);
+          if (record.hit) wins += 1; else losses += 1;
+          if (record.top10Hit) top10Wins += 1;
+          if (record.top20Hit) top20Wins += 1;
+          cumByDate[iso] = { dayProfitK: dayPayout - dayStake, cumProfitK: runningCumK };
+        }
+      });
+    const profitK = payoutK - stakeK;
+    const hitRate = settledDays ? wins / settledDays : 0;
+    const roi = stakeK ? profitK / stakeK : 0;
+    const top10HitRate = settledDays ? top10Wins / settledDays : 0;
+    const top20HitRate = settledDays ? top20Wins / settledDays : 0;
+    const breakEvenHitRate = baseSummary.breakEvenHitRate ?? (30 / 84);
+
+    const profitClass = profitK >= 0 ? 'text-emerald-700' : 'text-rose-700';
     const cards = [
-      ['NGÀY THEO DÕI', `${summary.trackedDays || 0}`, `${summary.settledDays || 0} đã kết toán`],
-      ['THẮNG / THUA', `${summary.wins || 0} / ${summary.losses || 0}`, 'Theo dàn 30 số đã khóa'],
-      ['TRÚNG DÀN 30', percent(summary.hitRate), `Hòa vốn ${percent(summary.breakEvenHitRate)}`],
-      ['TRÚNG TOP 10 / 20', `${percent(summary.top10HitRate || 0)} / ${percent(summary.top20HitRate || 0)}`, 'Theo phân tầng EV+'],
-      ['TỔNG NHẬN / VỐN', `${money(summary.payoutK)} / ${money(summary.stakeK)}`, '84 lần khi trúng'],
-      ['LÃI / LỖ', `${Number(summary.profitK || 0) >= 0 ? '+' : '-'}${money(summary.profitK)}`, `${percent(summary.roi)} ROI`]
+      ['NGÀY THEO DÕI', `${scopedRecords.length}`, `${settledDays} đã kết toán`],
+      ['THẮNG / THUA', `${wins} / ${losses}`, `Từ ${psFromDate} → ${psToDate}`],
+      ['TRÚNG DÀN 30', percent(hitRate), `Hòa vốn ${percent(breakEvenHitRate)}`],
+      ['TRÚNG TOP 10 / 20', `${percent(top10HitRate)} / ${percent(top20HitRate)}`, 'Theo phân tầng EV+'],
+      ['TỔNG NHẬN / VỐN', `${money(payoutK)} / ${money(stakeK)}`, '84 lần khi trúng'],
+      ['LŨY KẾ LÃI / LỖ', `${profitK >= 0 ? '+' : '-'}${money(profitK)}`, `${percent(roi)} ROI`]
     ];
     const cardsHtml = cards.map(([label, value, note], index) => `
       <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
@@ -598,7 +659,9 @@
     `).join('');
     setHtml('performance-summary', cardsHtml);
 
-    const historyHtml = (recordPayload.records || []).slice().reverse().map(record => {
+    const historyHtml = scopedRecords.slice().reverse().map(record => {
+      const iso = toIso(record.predictionIsoDate || record.predictionDate);
+      const dynCum = cumByDate[iso];
       const numbers = (record.topNumbers || []).slice().sort((left, right) => Number(left.number) - Number(right.number));
       const abstained = Boolean(record.abstained) || numbers.length !== 30;
       const result = record.settled ? fmt(record.actual) : '--';
@@ -641,6 +704,7 @@
               ${tierBadge}
               <span class="rounded-xl border px-3 py-1 text-xs font-black ${resultClass}">${resultStatus}</span>
               ${record.settled ? `<span class="text-xs font-bold text-slate-700">KQ: <strong>${result}</strong></span>` : ''}
+              ${dynCum ? `<span class="rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black ${dynCum.cumProfitK >= 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}">LK: ${signedMoney(dynCum.cumProfitK)}</span>` : ''}
             </div>
           </div>
           <div class="mt-2.5 flex flex-wrap gap-1.5">${numberChips}</div>
@@ -653,6 +717,20 @@
   el('distribution-axis-select')?.addEventListener('change', event => {
     activeDistributionAxisId = event.target.value;
     renderDistributionExplorer(activeDistributionRecord);
+  });
+
+  el('psFromDate')?.addEventListener('change', event => {
+    psFromDate = event.target.value;
+    if (latestPayload) renderSnapshotLedger(latestPayload);
+  });
+  el('psToDate')?.addEventListener('change', event => {
+    psToDate = event.target.value;
+    if (latestPayload) renderSnapshotLedger(latestPayload);
+  });
+  el('btnResetPsDate')?.addEventListener('click', () => {
+    psFromDate = null;
+    psToDate = null;
+    if (latestPayload) renderSnapshotLedger(latestPayload);
   });
 
   fetch('/api/probability-score', { cache: 'no-store' })

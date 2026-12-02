@@ -7,6 +7,8 @@
     let _activeTimeframe = 'full2026';
     let _activeChartRange = 'ALL';
     let _activeLedgerRange = '14';
+    let _bmFromDate = null;
+    let _bmToDate = null;
     let _activeLedgerOutcome = 'ALL';
     let _ledgerSearch = '';
     let _chartEnabledSeries = {
@@ -760,12 +762,47 @@
         const summaryStrip = $('bmLedgerSummaryStrip');
         if (!tbody) return;
 
-        let rows = rep.dailyLedger || [];
-        if (_activeLedgerRange !== 'ALL') {
-            rows = rows.slice(0, Number(_activeLedgerRange));
+        const allRows = rep.dailyLedger || [];
+        const allDates = allRows.map(r => r.date).filter(Boolean).sort();
+        const minAvail = allDates[0] || '2026-01-01';
+        const maxAvail = allDates[allDates.length - 1] || '2026-12-31';
+
+        if (!_bmToDate) _bmToDate = maxAvail;
+        if (!_bmFromDate) {
+            if (_activeLedgerRange !== 'ALL') {
+                const idx = Math.max(0, allDates.length - Number(_activeLedgerRange));
+                _bmFromDate = allDates[idx] || minAvail;
+            } else {
+                _bmFromDate = minAvail;
+            }
         }
 
+        const fromInp = $('bmLedgerFromDate');
+        const toInp = $('bmLedgerToDate');
+        if (fromInp) { fromInp.min = minAvail; fromInp.max = maxAvail; fromInp.value = _bmFromDate; }
+        if (toInp) { toInp.min = minAvail; toInp.max = maxAvail; toInp.value = _bmToDate; }
+
+        const rangeRows = allRows.filter(r => {
+            if (_bmFromDate && r.date < _bmFromDate) return false;
+            if (_bmToDate && r.date > _bmToDate) return false;
+            return true;
+        });
+
         const pKey = _activePortfolioId || 'balanced';
+        // Compute dynamic running cumulative strictly inside [_bmFromDate, _bmToDate] ascending
+        const dynCumByDate = {};
+        let runningPortCumM = 0;
+        let running5AiCumM = 0;
+        [...rangeRows].sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+            runningPortCumM += Number(r.portfolios?.[pKey]?.dayProfitM || 0);
+            running5AiCumM += Number(r.methods?.lo_5ai_pure_2plus?.profitM || 0);
+            dynCumByDate[r.date] = {
+                portCumM: Math.round(runningPortCumM * 100) / 100,
+                lo5AiCumM: Math.round(running5AiCumM * 100) / 100
+            };
+        });
+
+        let rows = rangeRows;
         if (_activeLedgerOutcome === 'WIN') {
             rows = rows.filter(r => (r.portfolios?.[pKey]?.dayProfitM || 0) > 0);
         } else if (_activeLedgerOutcome === 'LOSS') {
@@ -777,22 +814,22 @@
             rows = rows.filter(r => r.date.toLowerCase().includes(q) || fmtDateVi(r.date).includes(q) || String(r.actualSpecial).includes(q));
         }
 
-        // Compute quick strip stats over visible rows
+        // Compute quick strip stats over range/visible rows
         if (summaryStrip) {
-            const totalDayP = rows.reduce((s, r) => s + (r.portfolios?.[pKey]?.dayProfitM || 0), 0);
-            const winDays = rows.filter(r => (r.portfolios?.[pKey]?.dayProfitM || 0) > 0).length;
-            const deHits = rows.filter(r => r.methods?.de_dynamic_governor?.isHit).length;
-            const lo5AiWins = rows.filter(r => r.methods?.lo_5ai_pure_2plus?.isWin).length;
-            const lo5AiP = rows.reduce((s, r) => s + (r.methods?.lo_5ai_pure_2plus?.profitM || 0), 0);
-            const loWins = rows.filter(r => r.methods?.lo_qmbf_top7_flat?.isWin).length;
+            const totalDayP = rangeRows.reduce((s, r) => s + (r.portfolios?.[pKey]?.dayProfitM || 0), 0);
+            const winDays = rangeRows.filter(r => (r.portfolios?.[pKey]?.dayProfitM || 0) > 0).length;
+            const deHits = rangeRows.filter(r => r.methods?.de_dynamic_governor?.isHit).length;
+            const lo5AiWins = rangeRows.filter(r => r.methods?.lo_5ai_pure_2plus?.isWin).length;
+            const lo5AiP = rangeRows.reduce((s, r) => s + (r.methods?.lo_5ai_pure_2plus?.profitM || 0), 0);
+            const loWins = rangeRows.filter(r => r.methods?.lo_qmbf_top7_flat?.isWin).length;
             const activePort = rep.portfolios.find(p => p.id === pKey);
 
             summaryStrip.innerHTML = `
-                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">Hiển thị: <strong>${rows.length}</strong> kỳ</span>
+                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">${fmtDateVi(_bmFromDate)} → ${fmtDateVi(_bmToDate)} (<strong>${rangeRows.length}</strong> kỳ)</span>
                 <span class="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-bold text-blue-800">Bộ vốn: ${activePort?.name?.replace(/^[^\s]+\s/, '') || pKey}</span>
-                <span class="rounded-lg ${totalDayP >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} border px-2.5 py-1 text-xs font-black bm-tabular">Tổng lãi đoạn này: ${fmtProfitShort(totalDayP)}</span>
-                <span class="rounded-lg ${lo5AiP >= 0 ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-slate-100 border-slate-200 text-slate-700'} border px-2.5 py-1 text-xs font-bold bm-tabular">🔥 Lô 5AI Thuần: <strong>${fmtProfitShort(lo5AiP)}</strong> (${lo5AiWins}/${rows.length} lãi)</span>
-                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">Đề nổ: <strong>${deHits}</strong> · Top 7 lãi: <strong>${loWins}/${rows.length}</strong> · Ngày dương: <strong>${winDays}/${rows.length}</strong></span>
+                <span class="rounded-lg ${totalDayP >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} border px-2.5 py-1 text-xs font-black bm-tabular">Lũy kế đoạn chọn: ${fmtProfitShort(totalDayP)}</span>
+                <span class="rounded-lg ${lo5AiP >= 0 ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-slate-100 border-slate-200 text-slate-700'} border px-2.5 py-1 text-xs font-bold bm-tabular">🔥 Lô 5AI Thuần: <strong>${fmtProfitShort(lo5AiP)}</strong> (${lo5AiWins}/${rangeRows.length} lãi)</span>
+                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">Đề nổ: <strong>${deHits}</strong> · Top 7 lãi: <strong>${loWins}/${rangeRows.length}</strong> · Ngày dương: <strong>${winDays}/${rangeRows.length}</strong></span>
             `;
         }
 
@@ -815,6 +852,7 @@
 
         tbody.innerHTML = rows.map(r => {
             const pObj = r.portfolios?.[pKey] || { dayProfitM: 0, cumProfitM: 0 };
+            const dynCum = dynCumByDate[r.date]?.portCumM ?? pObj.cumProfitM;
             const isDayWin = pObj.dayProfitM > 0;
             return `
                 <tr class="table-row-contain border-b border-slate-100 ${isDayWin ? 'bg-emerald-50/20' : ''} hover:bg-blue-50/40 transition-colors">
@@ -830,7 +868,7 @@
                     <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.lo_dynamic_governor, true)}</td>
                     <td class="py-2.5 px-2 text-center">${renderCell(r.methods?.ai5_signal_rebound_360, false)}</td>
                     <td class="py-2.5 px-2 text-right font-mono text-xs bm-tabular ${profitColorClass(pObj.dayProfitM)}">${fmtProfitShort(pObj.dayProfitM)}</td>
-                    <td class="py-2.5 pl-2 pr-4 text-right font-mono text-xs font-black bm-tabular ${pObj.cumProfitM >= 0 ? 'text-blue-700' : 'text-rose-600'}">${fmtProfit(pObj.cumProfitM)}</td>
+                    <td class="py-2.5 pl-2 pr-4 text-right font-mono text-xs font-black bm-tabular ${dynCum >= 0 ? 'text-blue-700' : 'text-rose-600'}" title="Lũy kế từ ${_bmFromDate} đến ${r.date}">${fmtProfit(dynCum)}</td>
                 </tr>
             `;
         }).join('');
@@ -884,10 +922,44 @@
         document.querySelectorAll('[data-bm-ledger-range]').forEach(btn => {
             btn.addEventListener('click', () => {
                 _activeLedgerRange = btn.getAttribute('data-bm-ledger-range');
+                const dates = (_report?.dailyLedger || []).map(r => r.date).filter(Boolean).sort();
+                if (dates.length) {
+                    _bmToDate = dates[dates.length - 1];
+                    _bmFromDate = _activeLedgerRange === 'ALL'
+                        ? dates[0]
+                        : (dates[Math.max(0, dates.length - Number(_activeLedgerRange))] || dates[0]);
+                }
                 document.querySelectorAll('[data-bm-ledger-range]').forEach(b => b.classList.toggle('is-active', b === btn));
                 if (_report) renderDailyLedger(_report);
             });
         });
+
+        const bmFromEl = $('bmLedgerFromDate');
+        const bmToEl = $('bmLedgerToDate');
+        if (bmFromEl) {
+            bmFromEl.addEventListener('change', (e) => {
+                _bmFromDate = e.target.value;
+                document.querySelectorAll('[data-bm-ledger-range]').forEach(b => b.classList.remove('is-active'));
+                if (_report) renderDailyLedger(_report);
+            });
+        }
+        if (bmToEl) {
+            bmToEl.addEventListener('change', (e) => {
+                _bmToDate = e.target.value;
+                document.querySelectorAll('[data-bm-ledger-range]').forEach(b => b.classList.remove('is-active'));
+                if (_report) renderDailyLedger(_report);
+            });
+        }
+        const resetBmBtn = $('btnResetBmLedgerDate');
+        if (resetBmBtn) {
+            resetBmBtn.addEventListener('click', () => {
+                _activeLedgerRange = '14';
+                _bmFromDate = null;
+                _bmToDate = null;
+                document.querySelectorAll('[data-bm-ledger-range]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-bm-ledger-range') === '14'));
+                if (_report) renderDailyLedger(_report);
+            });
+        }
 
         document.querySelectorAll('[data-bm-ledger-outcome]').forEach(btn => {
             btn.addEventListener('click', () => {

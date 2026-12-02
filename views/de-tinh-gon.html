@@ -726,6 +726,21 @@
                 </div>
             </div>
 
+            <!-- CHỌN KHOẢNG NGÀY ĐỐI SOÁT & TÍNH LŨY KẾ ĐỘNG -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 p-3 rounded-2xl border border-amber-200 bg-amber-50/60 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-amber-900">Khoảng ngày đối soát:</span>
+                    <label class="flex items-center gap-1 font-bold text-slate-600">Từ
+                        <input id="deLedgerFromDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                    </label>
+                    <label class="flex items-center gap-1 font-bold text-slate-600">Đến
+                        <input id="deLedgerToDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                    </label>
+                    <button id="btnResetDeLedgerDate" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-50">Đặt lại</button>
+                </div>
+                <div id="deLedgerDynamicRangeSummary" class="font-mono text-xs font-black text-slate-700"></div>
+            </div>
+
             <!-- BỘ LỌC ĐA TIÊU CHÍ (THÁNG, KẾT QUẢ, TÌM KIẾM) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/70">
                 <!-- Lọc Theo Tháng -->
@@ -1252,6 +1267,21 @@
                             <span>Xem Trọn Vẹn 315 Kỳ</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- CHỌN KHOẢNG NGÀY ĐỐI SOÁT LÔ & TÍNH LŨY KẾ ĐỘNG -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 p-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-extrabold text-emerald-900">Khoảng ngày đối soát Lô:</span>
+                        <label class="flex items-center gap-1 font-bold text-slate-600">Từ
+                            <input id="lotoLedgerFromDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                        </label>
+                        <label class="flex items-center gap-1 font-bold text-slate-600">Đến
+                            <input id="lotoLedgerToDate" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
+                        </label>
+                        <button id="btnResetLotoLedgerDate" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50">Đặt lại</button>
+                    </div>
+                    <div id="lotoLedgerDynamicRangeSummary" class="font-mono text-xs font-black text-slate-700"></div>
                 </div>
 
                 <!-- BỘ LỌC ĐA TIÊU CHÍ CHO LÔ -->
