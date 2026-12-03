@@ -3,6 +3,7 @@
 
     const PRIMARY_NAV = [
         { href: '/daily-advisor', label: 'Tinh Hoa', icon: 'bi-trophy-fill', accent: 'text-amber-600' },
+        { href: '/day-edge', label: 'Radar Ngày & AI', icon: 'bi-broadcast-pin', accent: 'text-rose-600' },
         { href: '/de-tinh-gon', label: 'Đề Tinh Gọn', icon: 'bi-gem', accent: 'text-indigo-600' },
         { href: '/loto', label: 'Lô 27 Giải', icon: 'bi-dice-5-fill', accent: 'text-emerald-600' },
         { href: '/ai-5', label: '5 AI 360', icon: 'bi-cpu-fill', accent: 'text-purple-600' },

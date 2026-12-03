@@ -380,6 +380,9 @@
                                     Governor: ${esc(ctx.governorMode || 'NORMAL')}
                                 </span>
                                 ${tierBadgeHtml(lin)}
+                                <a href="/day-edge" class="inline-flex items-center gap-1 rounded-full bg-rose-600 hover:bg-rose-700 px-2.5 py-0.5 text-[11px] font-black text-white transition shadow-2xs">
+                                    <i class="bi bi-broadcast-pin"></i> Mở Radar Ngày &amp; 9-AI Hiện Đại →
+                                </a>
                             </div>
                             <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                                 Phương Án Gợi Ý Hàng Ngày Tối Ưu Vốn (Đề + Lô + Xiên 2)

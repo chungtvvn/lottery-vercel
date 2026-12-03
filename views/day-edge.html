@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Tín Hiệu Ngày &amp; Phòng Lab AI Hiện Đại | XSMB Stats</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-rose-600 selection:text-white">
+    <!-- Toast -->
+    <div id="deToast" class="fixed bottom-5 right-5 z-50 flex translate-y-10 items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-3 text-white opacity-0 shadow-2xl transition-all duration-300 pointer-events-none">
+        <i class="bi bi-check-circle-fill text-base"></i>
+        <span id="deToastMsg" class="text-xs font-bold">Đã sao chép dàn số!</span>
+    </div>
+
+    <!-- Header (synced by unified-nav.js) -->
+    <header class="nav-glass-blur sticky top-0 z-40 mb-6 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md"></header>
+
+    <main class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 space-y-6">
+        <div id="dayEdgeRoot">
+            <div class="bm-card p-10 text-center">
+                <div class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600 mb-3">
+                    <i class="bi bi-broadcast-pin animate-pulse text-xl"></i>
+                </div>
+                <div class="text-sm font-black text-slate-800">Đang chạy Walk-Forward 100% Strict PIT cho Radar Tín Hiệu Ngày &amp; 4 AI Hiện Đại...</div>
+                <div class="text-xs text-slate-500 mt-1">FTRL-Proximal Online ML · ALiBi Transformer Attention · GNN 2-Hop PPMI Diffusion · Multivariate Hawkes Process</div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/unified-nav.js?v=20261203_v1"></script>
+    <script src="/js/day-edge-radar.js?v=20261203_v1"></script>
+</body>
+</html>

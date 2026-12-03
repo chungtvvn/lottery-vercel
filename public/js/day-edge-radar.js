@@ -1,0 +1,872 @@
+/**
+ * DAY-EDGE RADAR & MODERN AI FORECASTING LAB — STANDALONE TRACKER UI (/day-edge)
+ * ------------------------------------------------------------------------------
+ * Theo dõi độc lập:
+ *   1. Đèn Tín Hiệu Chất Lượng Ngày (Lô & Xiên 2: 3 năm OOS | Đề 10s: Tham khảo 2026)
+ *   2. Phòng Lab 4 Mô Hình AI Hiện Đại (FTRL · ALiBi Transformer · GNN Diffusion · Hawkes) & Hợp Nhất 9-AI
+ *   3. Nhật Ký Đối Soát Độc Lập (Chọn Từ ngày – Đến ngày + Lọc Cấp Đèn + Xem chi tiết số đã đánh)
+ */
+(function () {
+    'use strict';
+
+    const state = {
+        data: null,
+        benchTab: 'lo3y', // 'lo3y' | 'de2026'
+        ledgerStrategy: 'lo_top2_nored',
+        ledgerEdgeFilter: 'ALL', // 'ALL' | 'GOLD' | 'GOOD' | 'NEUTRAL' | 'RED'
+        fromDate: '',
+        toDate: '',
+        activePreset: 'live',
+        expandAll: false,
+        expandedDates: new Set(),
+        showAllRows: false
+    };
+
+    const STRATEGY_OPTIONS = [
+        { id: 'lo_top2_nored', label: '🛡️ Lô Top 2 Bỏ Ngày Đỏ (~3.8M · 3Y +9.3%)', type: 'LO' },
+        { id: 'xien2_gold_good', label: '🌟 Xiên 2 Chỉ Vàng & Tốt (~0.4M · 3Y +38.2%)', type: 'XIEN' },
+        { id: 'lo_9ai_top6', label: '🔥 Lô 9-AI Super Fusion Top 6 (13.2M · 3Y +594M)', type: 'LO' },
+        { id: 'lo_9ai_pure', label: '🤖 Lô 9-AI Fusion Pure (~9M · 3Y +6.4%)', type: 'LO' },
+        { id: 'de_super15_modern', label: '🚀 Đề 15s + 4 AI Hiện Đại (18M · 2026 +1,752M)', type: 'DE' },
+        { id: 'de_super10_veto', label: '👑 Đề 10s + Veto Đáy Modern AI (13M · Live +79.9%)', type: 'DE' },
+        { id: 'lo_top2_base', label: '📌 [Gốc] Lô Song Thủ Top 2 Mọi Ngày (4.4M)', type: 'LO' },
+        { id: 'lo_5ai_flat', label: '📌 [Gốc] Lô 5AI Phẳng ≥2 AI (~8.5M)', type: 'LO' }
+    ];
+
+    function esc(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function fmtIsoVi(iso) {
+        if (!iso || String(iso).length < 10) return '--/--/----';
+        const [y, m, d] = String(iso).slice(0, 10).split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function fmtM(m, signed = false) {
+        const v = Number(m) || 0;
+        const abs = Math.abs(v);
+        const sign = signed ? (v > 0 ? '+' : (v < 0 ? '-' : '')) : (v < 0 ? '-' : '');
+        if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(2)} Tỷ`;
+        return `${sign}${abs.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}M`;
+    }
+
+    function fmtPct(v, signed = false) {
+        const n = Number(v) || 0;
+        const sign = signed && n > 0 ? '+' : '';
+        return `${sign}${n.toFixed(1)}%`;
+    }
+
+    function wilsonLB(wins, total, z = 1.96) {
+        if (!total || wins <= 0) return 0;
+        const p = wins / total;
+        const z2 = z * z;
+        return Math.max(0, ((p + z2 / (2 * total) - z * Math.sqrt((p * (1 - p) + z2 / (4 * total)) / total)) / (1 + z2 / total)) * 100);
+    }
+
+    function showToast(msg) {
+        const el = document.getElementById('deToast');
+        const txt = document.getElementById('deToastMsg');
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-10');
+        setTimeout(() => { el.classList.add('opacity-0', 'translate-y-10'); }, 1800);
+    }
+
+    function edgeStyle(level) {
+        if (level === 'GOLD') return { card: 'border-amber-400 bg-gradient-to-br from-amber-50 via-white to-yellow-50/70', badge: 'bg-amber-500 text-white border-amber-600', pill: 'bg-amber-100 text-amber-900 border-amber-300' };
+        if (level === 'GOOD') return { card: 'border-emerald-400 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60', badge: 'bg-emerald-600 text-white border-emerald-700', pill: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+        if (level === 'RED' || level === 'NOISE_WARN') return { card: 'border-rose-400 bg-gradient-to-br from-rose-50 via-white to-red-50/60', badge: 'bg-rose-600 text-white border-rose-700', pill: 'bg-rose-100 text-rose-800 border-rose-300' };
+        if (level === 'POSITIVE_REF') return { card: 'border-amber-300 bg-gradient-to-br from-amber-50/60 via-white to-slate-50', badge: 'bg-amber-500 text-white border-amber-600', pill: 'bg-amber-100 text-amber-900 border-amber-300' };
+        return { card: 'border-slate-300 bg-white', badge: 'bg-slate-700 text-white border-slate-800', pill: 'bg-slate-100 text-slate-700 border-slate-300' };
+    }
+
+    function renderChips(nums, baseCls, hitList = null) {
+        if (!nums || !nums.length) return '<span class="text-xs text-slate-400 italic">Không có</span>';
+        return `<div class="flex flex-wrap gap-1.5">${nums.map(n => {
+            const isHit = hitList && (Array.isArray(hitList) ? hitList.includes(n) : hitList === n);
+            const cls = isHit ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-300' : baseCls;
+            return `<span class="inline-flex items-center rounded-lg border px-2 py-0.5 font-mono text-xs font-extrabold ${cls}">${esc(n)}${isHit ? ' ✓' : ''}</span>`;
+        }).join('')}</div>`;
+    }
+
+    function applyPreset(preset) {
+        const ledger = state.data?.ledger || [];
+        if (!ledger.length) return;
+        const newest = ledger[0].date;
+        const oldest = ledger[ledger.length - 1].date;
+        const liveStart = state.data?.liveStartDate || '2026-08-28';
+        state.activePreset = preset;
+        if (preset === 'live') {
+            state.fromDate = liveStart;
+            state.toDate = newest;
+        } else if (preset === '30d') {
+            state.fromDate = ledger[Math.min(29, ledger.length - 1)].date;
+            state.toDate = newest;
+        } else if (preset === '2026') {
+            state.fromDate = '2026-01-01';
+            state.toDate = newest;
+        } else {
+            state.fromDate = oldest;
+            state.toDate = newest;
+        }
+    }
+
+    function computeFilteredLedger() {
+        const all = state.data?.ledger || [];
+        const stratId = state.ledgerStrategy;
+        const from = state.fromDate || '2025-01-01';
+        const to = state.toDate || '2099-12-31';
+
+        const filteredDesc = all.filter(r => {
+            if (r.date < from || r.date > to) return false;
+            if (state.ledgerEdgeFilter !== 'ALL' && r.loEdge?.level !== state.ledgerEdgeFilter) return false;
+            const s = r.strategies?.[stratId];
+            return Boolean(s);
+        });
+
+        const asc = [...filteredDesc].reverse();
+        let cumM = 0, peakM = 0, maxDDM = 0, totalStakeM = 0, totalPayoutM = 0, wins = 0, hits = 0, played = 0;
+        const cumMap = new Map();
+
+        for (const r of asc) {
+            const s = r.strategies?.[stratId];
+            if (s && s.played) {
+                played++;
+                totalStakeM += (s.stakeK || 0) / 1000;
+                totalPayoutM += (s.payoutK || 0) / 1000;
+                const prof = (s.profitK || 0) / 1000;
+                cumM += prof;
+                if (cumM > peakM) peakM = cumM;
+                else if (peakM - cumM > maxDDM) maxDDM = peakM - cumM;
+                if (prof > 0) wins++;
+                if (s.isHit) hits++;
+            }
+            cumMap.set(r.date, Number(cumM.toFixed(1)));
+        }
+
+        const netM = Number((totalPayoutM - totalStakeM).toFixed(1));
+        const roi = totalStakeM > 0 ? Number(((netM / totalStakeM) * 100).toFixed(1)) : 0;
+        const calmar = maxDDM > 0 ? Number((netM / maxDDM).toFixed(2)) : (netM > 0 ? 99 : 0);
+
+        return {
+            rows: filteredDesc,
+            cumMap,
+            summary: {
+                totalDays: filteredDesc.length,
+                played,
+                wins,
+                hits,
+                winRate: played ? Number(((wins / played) * 100).toFixed(1)) : 0,
+                lb95: Number(wilsonLB(wins, played).toFixed(1)),
+                avgStakeM: played ? Number((totalStakeM / played).toFixed(1)) : 0,
+                totalStakeM: Number(totalStakeM.toFixed(1)),
+                netM,
+                roi,
+                maxDDM: Number(maxDDM.toFixed(1)),
+                calmar
+            }
+        };
+    }
+
+    function renderBenchTable(data) {
+        if (state.benchTab === 'lo3y') {
+            const rows = data.benchmarks?.lo3Years || [];
+            return `
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="bm-table w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <th class="py-2.5 pl-4 pr-2">Chiến Lược Lô / Xiên 2 (3 Năm OOS · 1.055 Kỳ)</th>
+                                <th class="py-2.5 px-2 text-center">Kỳ chơi · Vốn/N</th>
+                                <th class="py-2.5 px-2 text-center">Win% · LB95</th>
+                                <th class="py-2.5 px-2 text-right">Lãi 3 Năm</th>
+                                <th class="py-2.5 px-2 text-center">ROI 3N · P/DD</th>
+                                <th class="py-2.5 px-2 text-right">2024–25 ROI</th>
+                                <th class="py-2.5 px-2 text-right">2026 ROI</th>
+                                <th class="py-2.5 pl-2 pr-4 text-right">Live 28/8+</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${rows.map(r => {
+                                const isBench = r.category === 'BENCH';
+                                const isTop = r.category === 'DAY_EDGE' || r.category === 'MODERN_FUSION';
+                                const s3 = r.stats3Y;
+                                return `
+                                    <tr class="${isBench ? 'bg-slate-50/80' : (isTop ? 'bg-emerald-50/20 hover:bg-emerald-50/40' : 'hover:bg-slate-50/70')}">
+                                        <td class="py-2.5 pl-4 pr-2 font-black ${isBench ? 'text-slate-600' : 'text-slate-900'}">${esc(r.name)}</td>
+                                        <td class="py-2.5 px-2 text-center font-mono text-slate-700">${s3.days}k · ${s3.avgStakeDayM}M</td>
+                                        <td class="py-2.5 px-2 text-center font-mono">${s3.winRate}% <span class="text-[10px] text-slate-400">(${s3.lb95}%)</span></td>
+                                        <td class="py-2.5 px-2 text-right font-mono font-black ${s3.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s3.profitM, true)}</td>
+                                        <td class="py-2.5 px-2 text-center font-mono">
+                                            <span class="font-black ${s3.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s3.roi, true)}</span>
+                                            <div class="text-[10px] font-bold text-indigo-700">${s3.calmar}x</div>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-right font-mono font-bold ${r.stats24_25.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(r.stats24_25.roi, true)}</td>
+                                        <td class="py-2.5 px-2 text-right font-mono font-bold ${r.stats2026.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(r.stats2026.roi, true)}</td>
+                                        <td class="py-2.5 pl-2 pr-4 text-right font-mono font-black ${r.statsLive.roi >= 0 ? 'text-amber-700' : 'text-rose-600'}">${fmtPct(r.statsLive.roi, true)}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        const rows = data.benchmarks?.de2026 || [];
+        return `
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="bm-table w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                            <th class="py-2.5 pl-4 pr-2">Chiến Lược Đề Hợp Nhất AI Hiện Đại (Năm 2026 · 332 Kỳ)</th>
+                            <th class="py-2.5 px-2 text-center">Vốn/Ngày</th>
+                            <th class="py-2.5 px-2 text-center">Win% · LB95</th>
+                            <th class="py-2.5 px-2 text-right">Lãi 2026</th>
+                            <th class="py-2.5 px-2 text-center">ROI · P/DD</th>
+                            <th class="py-2.5 px-2 text-right">H1 (01/01–27/08)</th>
+                            <th class="py-2.5 pl-2 pr-4 text-right">Thực chiến Live 28/08+</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        ${rows.map(r => {
+                            const isBench = r.category === 'BENCH';
+                            const s26 = r.stats2026;
+                            return `
+                                <tr class="${isBench ? 'bg-slate-50/80' : 'bg-indigo-50/15 hover:bg-indigo-50/35'}">
+                                    <td class="py-2.5 pl-4 pr-2 font-black ${isBench ? 'text-slate-600' : 'text-slate-900'}">${esc(r.name)}</td>
+                                    <td class="py-2.5 px-2 text-center font-mono">${s26.avgStakeDayM}M</td>
+                                    <td class="py-2.5 px-2 text-center font-mono">${s26.winRate}% <span class="text-[10px] text-slate-400">(${s26.lb95}%)</span></td>
+                                    <td class="py-2.5 px-2 text-right font-mono font-black ${s26.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s26.profitM, true)}</td>
+                                    <td class="py-2.5 px-2 text-center font-mono">
+                                        <span class="font-black ${s26.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s26.roi, true)}</span>
+                                        <div class="text-[10px] font-bold text-indigo-700">${s26.calmar}x</div>
+                                    </td>
+                                    <td class="py-2.5 px-2 text-right font-mono font-bold ${r.statsH1.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(r.statsH1.profitM, true)} (${fmtPct(r.statsH1.roi, true)})</td>
+                                    <td class="py-2.5 pl-2 pr-4 text-right font-mono font-black ${r.statsLive.roi >= 0 ? 'text-amber-700' : 'text-rose-600'}">${fmtM(r.statsLive.profitM, true)} (${fmtPct(r.statsLive.roi, true)})</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function render() {
+        const root = document.getElementById('dayEdgeRoot');
+        if (!root || !state.data) return;
+        const d = state.data;
+        const loE = d.todayRadar.loEdge;
+        const deR = d.todayRadar.deRef;
+        const loSt = edgeStyle(loE.level);
+        const deSt = edgeStyle(deR.level);
+        const hm = loE.historicalMatch || {};
+        const picks = d.modernAiToday.actionablePicks;
+        const hwLo = d.modernAiToday.hedgeWeightsLo;
+        const hwDe = d.modernAiToday.hedgeWeightsDe;
+
+        const { rows: ledgerRows, cumMap, summary: ledSum } = computeFilteredLedger();
+        const visibleRows = state.showAllRows ? ledgerRows : ledgerRows.slice(0, 30);
+        const activeStratMeta = STRATEGY_OPTIONS.find(x => x.id === state.ledgerStrategy) || STRATEGY_OPTIONS[0];
+
+        root.innerHTML = `
+            <!-- HERO BANNER -->
+            <section class="bm-hero rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="max-w-3xl">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-rose-200">
+                                <i class="bi bi-broadcast-pin"></i> THEO DÕI ĐỘC LẬP · DAY-EDGE RADAR &amp; MODERN AI LAB
+                            </span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-bold text-emerald-300">
+                                <i class="bi bi-shield-check"></i> Strict PIT 100% (3 năm · ${d.total3YDraws} kỳ)
+                            </span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-mono text-slate-200">
+                                Nguồn: ${fmtIsoVi(d.latestDataDate)} (ĐB ${esc(d.latestSpecial)})
+                            </span>
+                        </div>
+                        <h1 class="bm-hero-title mt-3 text-2xl sm:text-3xl font-black tracking-tight">
+                            Radar Tín Hiệu Ngày &amp; Phòng Lab AI Hiện Đại — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
+                        </h1>
+                        <p class="bm-hero-sub mt-2 text-sm leading-relaxed">
+                            Nhìn rõ <strong>hôm nay rơi vào nhóm tín hiệu nào trong lịch sử</strong> (tách riêng <strong>Lô &amp; Xiên 2</strong> đã chứng minh 3 năm vs <strong>Đề</strong> mang tính tham khảo), kết hợp 4 thuật toán ML hiện đại (<em>FTRL Online ML · ALiBi Transformer · GNN Diffusion · Hawkes Process</em>).
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="/daily-advisor" class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2.5 text-xs font-extrabold text-white transition">
+                            <i class="bi bi-trophy-fill text-amber-300"></i> Về Tinh Hoa 4 Gói
+                        </a>
+                        <button type="button" id="btnDayEdgeRefresh" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-2.5 text-xs font-black transition cursor-pointer shadow-xs">
+                            <i class="bi bi-arrow-clockwise"></i> Làm mới dữ liệu
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PHẦN 1: RADAR ĐÈN TÍN HIỆU HÔM NAY -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- CARD 1A: LÔ & XIÊN 2 -->
+                <div class="rounded-3xl border-2 p-5 sm:p-6 shadow-xs space-y-4 ${loSt.card}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-500">1. RADAR LÔ &amp; XIÊN 2 · KIỂM CHỨNG 3 NĂM (${d.total3YDraws} KỲ)</div>
+                            <h2 class="mt-1 text-xl font-black text-slate-900 flex items-center gap-2">
+                                <span>${loE.icon}</span>
+                                <span>${esc(loE.label)}</span>
+                            </h2>
+                        </div>
+                        <span class="rounded-xl border px-3 py-1.5 text-xs font-black uppercase ${loSt.badge}">${esc(loE.level)}</span>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 text-xs space-y-1.5">
+                        <div class="font-black text-slate-800"><i class="bi bi-signpost-split-fill text-rose-600 mr-1"></i> Khuyến nghị hành động vốn hôm nay:</div>
+                        <div class="font-bold text-slate-900 text-sm">${esc(loE.action)}</div>
+                        <ul class="mt-2 space-y-1 text-slate-600">
+                            ${(loE.reasons || []).map(r => `<li class="flex items-start gap-1.5"><i class="bi bi-dot text-base leading-none text-slate-500"></i><span>${esc(r)}</span></li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <!-- THỐNG KÊ ĐÚNG NHÓM NGÀY CÙNG TRẠNG THÁI TRONG 3 NĂM -->
+                    <div class="rounded-2xl border border-slate-200 bg-white p-3.5">
+                        <div class="text-[11px] font-black uppercase text-slate-500 mb-2">
+                            <i class="bi bi-clock-history text-indigo-600"></i>
+                            Lịch sử 3 năm của ${hm.days || 0} kỳ cùng trạng thái "${esc(loE.label)}" (${hm.sharePct || 0}% số ngày):
+                        </div>
+                        <div class="grid grid-cols-3 gap-2.5 text-center font-mono">
+                            <div class="rounded-xl bg-slate-50 border border-slate-100 p-2">
+                                <div class="text-[10px] font-sans font-bold text-slate-500">Lô Top 2</div>
+                                <div class="text-sm font-black ${(hm.loTop2?.roi || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(hm.loTop2?.roi, true)}</div>
+                                <div class="text-[10px] text-slate-500">Win ${hm.loTop2?.winRate}%</div>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-100 p-2">
+                                <div class="text-[10px] font-sans font-bold text-slate-500">Lô 5AI Phẳng</div>
+                                <div class="text-sm font-black ${(hm.loFlat?.roi || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(hm.loFlat?.roi, true)}</div>
+                                <div class="text-[10px] text-slate-500">Win ${hm.loFlat?.winRate}% (p=${hm.loFlat?.pVal})</div>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-100 p-2">
+                                <div class="text-[10px] font-sans font-bold text-slate-500">Xiên 2 Top 2</div>
+                                <div class="text-sm font-black ${(hm.xien2?.roi || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(hm.xien2?.roi, true)}</div>
+                                <div class="text-[10px] text-slate-500">Win ${hm.xien2?.winRate}% (p=${hm.xien2?.pVal})</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 1B: ĐỀ 10S THAM KHẢO -->
+                <div class="rounded-3xl border-2 p-5 sm:p-6 shadow-xs space-y-4 ${deSt.card}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-500">2. CHỈ BÁO MẢNG ĐỀ · THAM KHẢO ĐỊNH HƯỚNG (2026)</div>
+                            <h2 class="mt-1 text-xl font-black text-slate-900 flex items-center gap-2">
+                                <span>${deR.icon}</span>
+                                <span>${esc(deR.label)}</span>
+                            </h2>
+                        </div>
+                        <span class="rounded-xl border px-3 py-1.5 text-xs font-black uppercase ${deSt.badge}">${esc(deR.level)}</span>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 text-xs space-y-1.5">
+                        <div class="font-black text-slate-800"><i class="bi bi-compass-fill text-amber-600 mr-1"></i> Định hướng vốn Đề hôm nay:</div>
+                        <div class="font-bold text-slate-900 text-sm">${esc(deR.action)}</div>
+                        <ul class="mt-2 space-y-1 text-slate-600">
+                            ${(deR.reasons || []).map(r => `<li class="flex items-start gap-1.5"><i class="bi bi-dot text-base leading-none text-slate-500"></i><span>${esc(r)}</span></li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="rounded-2xl border border-blue-200/80 bg-blue-50/60 p-3.5 text-[11px] text-blue-900 leading-relaxed">
+                        <div class="font-black mb-1"><i class="bi bi-info-circle-fill mr-1"></i> Minh bạch thống kê (Chống ảo giác):</div>
+                        Trên <strong>19 năm lịch sử giải ĐB (6.814 kỳ)</strong> và <strong>332 kỳ 2026</strong>, chưa có tín hiệu ngày đơn lẻ nào của Đề đạt ý nghĩa thống kê <code>p &lt; 0.05</code>. Do đó chỉ báo Đề chỉ dùng làm <strong>tham khảo quản trị cảm xúc</strong> — còn lợi thế thực sự đến từ kỷ luật vốn gọn 10s/15s và lọc kết hợp AI Hiện Đại bên dưới.
+                    </div>
+                </div>
+            </section>
+
+            <!-- BẢNG 4 CẤP ĐÈN QUA 3 NĂM -->
+            <section class="bm-card overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                            <i class="bi bi-traffic-cone text-amber-500"></i>
+                            Bảng Đối Chiếu 4 Cấp Đèn Tín Hiệu Qua 3 Năm Lịch Sử (2024–2026 · ${d.total3YDraws} Kỳ)
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Dòng tô viền là trạng thái của chính ngày hôm nay (${fmtIsoVi(d.targetDate)}).</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="bm-table w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <th class="py-2.5 pl-4 pr-2">Cấp Đèn &amp; Quy Tắc Trước Giờ Quay</th>
+                                <th class="py-2.5 px-2 text-center">Số kỳ (%)</th>
+                                <th class="py-2.5 px-2 text-center">Lô Top 2 (Win · ROI)</th>
+                                <th class="py-2.5 px-2 text-center">Top 2 (24–25 / 2026)</th>
+                                <th class="py-2.5 px-2 text-center">Lô 5AI Phẳng (Win · p)</th>
+                                <th class="py-2.5 pl-2 pr-4 text-center">Xiên 2 Top 2 (Win · ROI · p)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${(d.edgeTiersTable || []).map(row => {
+                                const isToday = row.level === loE.level;
+                                return `
+                                    <tr class="${isToday ? 'bg-amber-50/70 ring-2 ring-inset ring-amber-400' : 'hover:bg-slate-50/70'}">
+                                        <td class="py-2.5 pl-4 pr-2">
+                                            <div class="font-black text-slate-900 flex items-center gap-1.5">
+                                                <span>${row.icon} ${esc(row.label)}</span>
+                                                ${isToday ? '<span class="rounded bg-slate-900 px-1.5 py-0.5 text-[9px] font-black text-amber-300">HÔM NAY</span>' : ''}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">${esc(row.rule)}</div>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center font-mono font-bold text-slate-700">${row.days}k <span class="text-[10px] text-slate-400">(${row.sharePct}%)</span></td>
+                                        <td class="py-2.5 px-2 text-center font-mono">
+                                            <span class="font-black ${row.loTop2.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(row.loTop2.roi, true)}</span>
+                                            <div class="text-[10px] text-slate-500">Win ${row.loTop2.winRate}%</div>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center font-mono text-[11px]">
+                                            <span class="${row.loTop2.roi24_25 >= 0 ? 'text-emerald-700' : 'text-rose-600'} font-bold">${fmtPct(row.loTop2.roi24_25, true)}</span>
+                                            <span class="text-slate-300 mx-1">/</span>
+                                            <span class="${row.loTop2.roi2026 >= 0 ? 'text-emerald-700' : 'text-rose-600'} font-bold">${fmtPct(row.loTop2.roi2026, true)}</span>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center font-mono">
+                                            <span class="font-bold text-slate-800">${row.loFlat.winRate}%</span>
+                                            <div class="text-[10px] ${row.loFlat.pVal <= 0.08 ? 'font-black text-rose-600' : 'text-slate-400'}">ROI ${fmtPct(row.loFlat.roi, true)} · p=${row.loFlat.pVal}</div>
+                                        </td>
+                                        <td class="py-2.5 pl-2 pr-4 text-center font-mono">
+                                            <span class="font-black ${row.xien2.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${row.xien2.winRate}% · ${fmtPct(row.xien2.roi, true)}</span>
+                                            <div class="text-[10px] ${row.xien2.pVal < 0.05 ? 'font-black text-emerald-700' : 'text-slate-400'}">p = ${row.xien2.pVal}${row.xien2.pVal < 0.05 ? ' ✓ Đạt chuẩn!' : ''}</div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PHẦN 2: PHÒNG LAB AI HIỆN ĐẠI & PHIẾU GỢI Ý SỐNG HÔM NAY -->
+            <section class="bm-card overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/60">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+                                <i class="bi bi-cpu-fill"></i> PHÒNG LAB AI/ML HIỆN ĐẠI (WALK-FORWARD STRICT PIT)
+                            </span>
+                            <h2 class="mt-2 text-xl font-black text-slate-900">
+                                Phiếu Chốt Hợp Nhất Day-Edge &amp; 9-AI Hiện Đại — Kỳ ${fmtIsoVi(d.targetDate)}
+                            </h2>
+                            <p class="text-xs text-slate-600 mt-0.5">
+                                Kết hợp <strong>5 AI Động</strong> với <strong>4 thuật toán hiện đại (FTRL Online ML · ALiBi Transformer · GNN Diffusion · Hawkes Process)</strong> qua trọng số Adaptive Hedge trực tuyến.
+                            </p>
+                        </div>
+                        <div class="rounded-2xl border border-indigo-200 bg-white p-3 text-[11px] font-mono shrink-0">
+                            <div class="font-sans font-black text-slate-700 mb-1">Trọng số Hedge hiện tại (Tự học):</div>
+                            <div>Lô: FTRL <b>${hwLo.ftrl}</b> · Trans <b>${hwLo.transformer}</b> · GNN <b>${hwLo.gnn}</b> · Hawk <b>${hwLo.hawkes}</b></div>
+                            <div>Đề: FTRL <b>${hwDe.ftrl}</b> · Trans <b>${hwDe.transformer}</b> · GNN <b>${hwDe.gnn}</b> · Hawk <b>${hwDe.hawkes}</b></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 ACTION CARDS -->
+                <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- ACTION 1: DAY-EDGE LỌC LÔ TOP 2 & XIÊN 2 -->
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-900">🛡️ 1. Lô Top 2 Bỏ Ngày Đỏ &amp; Xiên 2 Vàng/Tốt</span>
+                            <button type="button" data-copy-block="dayedge_lo" class="bm-pill-btn text-[11px]"><i class="bi bi-clipboard"></i> Copy</button>
+                        </div>
+                        <div class="rounded-xl border ${picks.loTop2NoRed.played ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/80'} p-3 space-y-1.5 text-xs">
+                            <div class="font-bold ${picks.loTop2NoRed.played ? 'text-emerald-900' : 'text-rose-800'}">${esc(picks.loTop2NoRed.reason)}</div>
+                            ${picks.loTop2NoRed.played
+                                ? renderChips(picks.loTop2NoRed.numbers, 'bg-white text-emerald-900 border-emerald-300')
+                                : `<div class="text-[11px] text-rose-700">Số gốc bị lọc bỏ hôm nay: <span class="font-mono font-black line-through">${picks.loTop2NoRed.rawTop2.join(', ')}</span></div>`}
+                        </div>
+                        <div class="rounded-xl border ${picks.xien2GoldGood.played ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-white'} p-3 text-xs space-y-1">
+                            <div class="font-bold text-slate-800">${esc(picks.xien2GoldGood.reason)}</div>
+                            ${picks.xien2GoldGood.played
+                                ? `<div class="font-mono font-black text-amber-900 text-sm">⚡ ${picks.xien2GoldGood.pair.join(' × ')} (1M ăn 17M)</div>`
+                                : `<div class="text-[11px] text-slate-500">Cặp gốc tạm nghỉ: <span class="font-mono">${picks.xien2GoldGood.rawPair.join(' - ')}</span></div>`}
+                        </div>
+                    </div>
+
+                    <!-- ACTION 2: LÔ 9-AI SUPER FUSION -->
+                    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/25 p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-emerald-950">🔥 2. Lô 9-AI Super Fusion (5AI + 4 AI Hiện Đại)</span>
+                            <button type="button" data-copy-block="lo9ai" class="bm-pill-btn text-[11px]"><i class="bi bi-clipboard"></i> Copy</button>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold text-emerald-800 mb-1">Lục Thủ 9-AI Top 6 (13.2M · 3 năm +594M · Live +10.6%):</div>
+                            ${renderChips(picks.lo9AiTop6.numbers, 'bg-white text-emerald-900 border-emerald-300')}
+                        </div>
+                        <div class="pt-2 border-t border-emerald-200/70">
+                            <div class="text-[11px] font-bold text-teal-800 mb-1">9-AI Fusion Pure (${picks.lo9AiPure.numbers.length} số · ${picks.lo9AiPure.stakeM}M · 3Y P/DD 3.48x):</div>
+                            ${renderChips(picks.lo9AiPure.numbers, 'bg-teal-100 text-teal-950 border-teal-300')}
+                        </div>
+                    </div>
+
+                    <!-- ACTION 3: ĐỀ 15S + 4 AI HIỆN ĐẠI -->
+                    <div class="rounded-2xl border border-indigo-200 bg-indigo-50/25 p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-indigo-950">🚀 3. Đề 15s Hợp Nhất Siêu Dàn + 4 AI Hiện Đại (18M)</span>
+                            <button type="button" data-copy-block="de15mod" class="bm-pill-btn text-[11px]"><i class="bi bi-clipboard"></i> Copy</button>
+                        </div>
+                        <div class="text-[11px] text-indigo-700 font-semibold">2026: <b>+1,752M (+29.3% ROI)</b> · H1 +15.2% · Live <b>+63.6%</b> (+252M so với 15s gốc)</div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase text-indigo-800 mb-1">3 Số VIP X2 (2M/số):</div>
+                            ${renderChips(picks.deSuper15Modern.x2, 'bg-indigo-100 text-indigo-950 border-indigo-300')}
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase text-slate-600 mb-1">12 Số Bọc Lót X1 (1M/số):</div>
+                            ${renderChips(picks.deSuper15Modern.x1, 'bg-white text-slate-800 border-slate-300')}
+                        </div>
+                    </div>
+
+                    <!-- ACTION 4: ĐỀ 10S + VETO ĐÁY MODERN AI -->
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/30 p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-amber-950">👑 4. Đề 10s Siêu Dàn + Veto Đáy Modern AI (13M)</span>
+                            <button type="button" data-copy-block="de10veto" class="bm-pill-btn text-[11px]"><i class="bi bi-clipboard"></i> Copy</button>
+                        </div>
+                        <div class="text-[11px] text-amber-800 font-semibold">2026: <b>+1,396M (+32.3% ROI · P/DD 2.71x)</b> · Live <b>+79.9%</b> (cắt 15 số yếu nhất của 4 AI)</div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase text-amber-800 mb-1">3 Số VIP X2 (2M/số):</div>
+                            ${renderChips(picks.deSuper10Veto.x2, 'bg-amber-100 text-amber-950 border-amber-300')}
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase text-slate-600 mb-1">7 Số Bọc Lót X1 (1M/số):</div>
+                            ${renderChips(picks.deSuper10Veto.x1, 'bg-white text-slate-800 border-slate-300')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 ĐỘNG CƠ HIỆN ĐẠI ĐỘC LẬP -->
+                <div class="px-5 sm:px-6 pb-5">
+                    <div class="text-xs font-black text-slate-700 uppercase tracking-wide mb-2.5">
+                        <i class="bi bi-diagram-3-fill text-indigo-600 mr-1"></i> Dàn Số Hôm Nay Của Từng Mô Hình AI Hiện Đại Độc Lập (Tham Khảo)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        ${(d.modernAiToday.individualEngines || []).map(eng => `
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 space-y-2 text-[11px]">
+                                <div class="font-black text-slate-900">${esc(eng.name)}</div>
+                                <div class="text-[10px] text-slate-500">${esc(eng.role)}</div>
+                                <div>
+                                    <span class="font-bold text-emerald-700">Lô Top 6:</span>
+                                    <div class="mt-1 font-mono font-bold text-slate-800">${eng.loTop6.join(', ')}</div>
+                                </div>
+                                <div class="pt-1 border-t border-slate-200/70">
+                                    <span class="font-bold text-indigo-700">Đề Top 10:</span>
+                                    <div class="mt-1 font-mono font-bold text-slate-700">${eng.deTop10.join(', ')}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- BẢNG SO SÁNH HIỆU QUẢ STRICT PIT -->
+                <div class="border-t border-slate-200">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="text-xs font-black text-slate-900">
+                            <i class="bi bi-bar-chart-line-fill text-emerald-600 mr-1"></i>
+                            Bảng Xếp Hạng Backtest Strict PIT — Độc Lập vs Hợp Nhất (Minh Bạch Cả Mô Hình Âm)
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-bench-tab="lo3y" class="bm-pill-btn ${state.benchTab === 'lo3y' ? 'is-active' : ''}">Lô &amp; Xiên 2 (3 Năm OOS)</button>
+                            <button type="button" data-bench-tab="de2026" class="bm-pill-btn ${state.benchTab === 'de2026' ? 'is-active' : ''}">Đề Hợp Nhất (2026)</button>
+                        </div>
+                    </div>
+                    ${renderBenchTable(d)}
+                </div>
+            </section>
+
+            <!-- PHẦN 3: NHẬT KÝ ĐỐI SOÁT ĐỘC LẬP (CHỌN NGÀY + LỌC CẤP ĐÈN + XEM CHI TIẾT SỐ) -->
+            <section class="bm-card overflow-hidden">
+                <div class="p-5 bg-slate-50/80 border-b border-slate-200 space-y-3.5">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                <i class="bi bi-calendar2-range-fill text-rose-600"></i>
+                                Nhật Ký Đối Soát Độc Lập Theo Cấp Đèn &amp; Chiến Lược AI Hiện Đại
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Chọn bất kỳ khoảng ngày &amp; cấp đèn tín hiệu nào để tự tính lũy kế động · Nhấn từng dòng hoặc mở tất cả để xem chi tiết từng số đã đánh.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-preset="live" class="bm-pill-btn ${state.activePreset === 'live' ? 'is-active' : ''}">Live 28/08+</button>
+                            <button type="button" data-preset="30d" class="bm-pill-btn ${state.activePreset === '30d' ? 'is-active' : ''}">30 ngày</button>
+                            <button type="button" data-preset="2026" class="bm-pill-btn ${state.activePreset === '2026' ? 'is-active' : ''}">Năm 2026</button>
+                            <button type="button" data-preset="all" class="bm-pill-btn ${state.activePreset === 'all' ? 'is-active' : ''}">2025–2026</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <select id="selDeStrategy" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">
+                                ${STRATEGY_OPTIONS.map(o => `<option value="${esc(o.id)}" ${o.id === state.ledgerStrategy ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+                            </select>
+                            <label class="font-bold text-slate-600">Từ:</label>
+                            <input type="date" id="deFromDate" value="${esc(state.fromDate)}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono font-bold text-slate-800">
+                            <label class="font-bold text-slate-600">Đến:</label>
+                            <input type="date" id="deToDate" value="${esc(state.toDate)}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono font-bold text-slate-800">
+                        </div>
+                        <button type="button" id="btnDeExpandAll" class="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                            <i class="bi ${state.expandAll ? 'bi-chevron-bar-up' : 'bi-list-ul'}"></i>
+                            ${state.expandAll ? 'Thu gọn chi tiết số' : 'Mở tất cả số đã đánh'}
+                        </button>
+                    </div>
+
+                    <!-- FILTER BY EDGE LEVEL -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span class="font-bold text-slate-500 mr-1">Lọc theo đèn Lô/Xiên:</span>
+                        ${[
+                            { id: 'ALL', lbl: 'Tất cả đèn' },
+                            { id: 'GOLD', lbl: '🌟 Vàng Đỉnh' },
+                            { id: 'GOOD', lbl: '🟢 Tín Hiệu Tốt' },
+                            { id: 'NEUTRAL', lbl: '⚪ Trung Tính' },
+                            { id: 'RED', lbl: '🔴 Cảnh Báo Đỏ' }
+                        ].map(f => `<button type="button" data-edge-filter="${f.id}" class="bm-pill-btn ${state.ledgerEdgeFilter === f.id ? 'is-active' : ''}">${f.lbl}</button>`).join('')}
+                    </div>
+
+                    <!-- DYNAMIC KPI SUMMARY -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Số kỳ vào lệnh</div>
+                            <div class="font-mono text-sm font-black text-slate-900">${ledSum.played}/${ledSum.totalDays} kỳ</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Có lãi (W95⁻)</div>
+                            <div class="font-mono text-sm font-black text-slate-900">${ledSum.winRate}% <span class="text-[11px] font-normal text-slate-500">(${ledSum.lb95}%)</span></div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Tổng vốn khoảng</div>
+                            <div class="font-mono text-sm font-black text-slate-800">${fmtM(ledSum.totalStakeM)}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Lũy kế khoảng chọn</div>
+                            <div class="font-mono text-sm font-black ${ledSum.netM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(ledSum.netM, true)}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">ROI khoảng chọn</div>
+                            <div class="font-mono text-sm font-black ${ledSum.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(ledSum.roi, true)}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">MaxDD · P/DD</div>
+                            <div class="font-mono text-sm font-black text-indigo-700">${ledSum.maxDDM}M · ${ledSum.calmar}x</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="bm-table w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-white border-b border-slate-200 text-slate-500">
+                                <th class="py-2.5 pl-4 pr-2">Ngày</th>
+                                <th class="py-2.5 px-2 text-center">Đèn Lô/Xiên</th>
+                                <th class="py-2.5 px-2 text-center">ĐB</th>
+                                <th class="py-2.5 px-2 text-center">Trạng thái kỳ</th>
+                                <th class="py-2.5 px-2 text-right">Vốn</th>
+                                <th class="py-2.5 px-2 text-right">Lãi/Lỗ kỳ</th>
+                                <th class="py-2.5 pl-2 pr-4 text-right">Lũy kế [${fmtIsoVi(state.fromDate).slice(0, 5)}→]</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${visibleRows.map(row => {
+                                const s = row.strategies?.[state.ledgerStrategy];
+                                if (!s) return '';
+                                const isOpen = state.expandAll || state.expandedDates.has(row.date);
+                                const cumVal = cumMap.get(row.date) ?? 0;
+                                const eSt = edgeStyle(row.loEdge?.level);
+                                const statusLabel = !s.played
+                                    ? '<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">TẠM NGHỈ (Lọc Đèn)</span>'
+                                    : (activeStratMeta.type === 'DE'
+                                        ? (s.isHit ? `<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">NỔ ĐỀ ${s.hitTier}!</span>` : '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Xịt Đề</span>')
+                                        : (activeStratMeta.type === 'XIEN'
+                                            ? (s.isHit ? '<span class="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-amber-950">NỔ XIÊN 2 (×17)!</span>' : '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Trượt X2</span>')
+                                            : (s.hits > 0 ? `<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">${s.hits} nháy (${(s.hitNumbers || []).join(',')})</span>` : '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">0 nháy</span>')));
+                                return `
+                                    <tr class="hover:bg-slate-50/80 cursor-pointer ${s.profitM > 0 ? 'bg-emerald-50/20' : ''}" data-toggle-date="${esc(row.date)}">
+                                        <td class="py-2.5 pl-4 pr-2 font-mono font-bold text-slate-800 whitespace-nowrap">
+                                            <i class="bi ${isOpen ? 'bi-chevron-down text-rose-600' : 'bi-chevron-right text-slate-400'} mr-1"></i>
+                                            ${fmtIsoVi(row.date)}
+                                            ${row.isLive ? '<span class="ml-1 rounded bg-emerald-100 px-1 text-[9px] font-black text-emerald-700">LIVE</span>' : ''}
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black ${eSt.pill}">
+                                                ${row.loEdge.icon} ${esc(row.loEdge.label)}
+                                            </span>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center">
+                                            <span class="inline-flex h-6 w-7 items-center justify-center rounded-md bg-slate-900 font-mono text-xs font-black text-amber-300">${esc(row.actualSpecial)}</span>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center whitespace-nowrap">${statusLabel}</td>
+                                        <td class="py-2.5 px-2 text-right font-mono text-slate-700">${s.stakeM}M</td>
+                                        <td class="py-2.5 px-2 text-right font-mono font-black ${s.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s.profitM, true)}</td>
+                                        <td class="py-2.5 pl-2 pr-4 text-right font-mono font-black ${cumVal >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${fmtM(cumVal, true)}</td>
+                                    </tr>
+                                    ${isOpen ? `
+                                        <tr class="bg-slate-50/95">
+                                            <td colspan="7" class="px-4 py-3 border-t border-slate-100">
+                                                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-[11px]">
+                                                    <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+                                                        <div class="font-black text-slate-800">🎯 Chi tiết số đã đánh (${esc(activeStratMeta.label.split('(')[0].trim())})</div>
+                                                        ${!s.played ? '<div class="text-amber-700 font-semibold italic">Hệ thống lọc đèn chủ động TẠM NGHỈ kỳ này.</div>' : ''}
+                                                        ${s.played && activeStratMeta.type === 'DE' ? `
+                                                            <div><span class="font-bold text-indigo-700">X2:</span> ${renderChips(s.x2, 'bg-indigo-50 text-indigo-900 border-indigo-200', row.actualSpecial)}</div>
+                                                            <div><span class="font-bold text-slate-600">X1:</span> ${renderChips(s.x1, 'bg-slate-50 text-slate-800 border-slate-200', row.actualSpecial)}</div>
+                                                        ` : ''}
+                                                        ${s.played && activeStratMeta.type === 'LO' ? renderChips(s.numbers, 'bg-slate-50 text-slate-800 border-slate-200', s.hitNumbers) : ''}
+                                                        ${s.played && activeStratMeta.type === 'XIEN' ? renderChips(s.pair, 'bg-amber-50 text-amber-900 border-amber-200', row.prizes27) : ''}
+                                                    </div>
+                                                    <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1">
+                                                        <div class="font-black text-slate-800">📡 Hồ sơ tín hiệu ngày ${fmtIsoVi(row.date)}</div>
+                                                        <div>• Linear v2: <b>${esc(row.loEdge.linearTier)}</b> (${row.loEdge.linearScore}đ)</div>
+                                                        <div>• Lô rơi trên Top 2: <b>${row.loEdge.dropCount} con</b> ${row.loEdge.dropNums?.length ? `(${row.loEdge.dropNums.join(', ')})` : ''}</div>
+                                                        <div>• Tổng phiếu AI Top 2: <b>${row.loEdge.top2VotesSum} phiếu</b></div>
+                                                        ${row.deRef ? `<div>• Tham khảo Đề: <b>${row.deRef.icon} ${esc(row.deRef.label)}</b></div>` : ''}
+                                                    </div>
+                                                    <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+                                                        <div class="font-black text-slate-700">📋 27 Giải XSMB (${fmtIsoVi(row.date)})</div>
+                                                        <div class="flex flex-wrap gap-1 font-mono text-[10px]">
+                                                            ${(row.prizes27 || []).map((n, i) => `<span class="rounded px-1.5 py-0.5 border ${i === 0 ? 'bg-slate-900 text-amber-300 border-slate-900 font-black' : ((s.hitNumbers || []).includes(n) ? 'bg-emerald-100 text-emerald-800 border-emerald-300 font-black' : 'bg-slate-50 text-slate-600 border-slate-200')}">${esc(n)}</span>`).join('')}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ` : ''}
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ${ledgerRows.length > 30 ? `
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 text-center">
+                        <button type="button" id="btnDeShowAll" class="bm-pill-btn">
+                            ${state.showAllRows ? 'Thu gọn còn 30 kỳ mới nhất' : `Xem toàn bộ ${ledgerRows.length} kỳ thỏa bộ lọc`}
+                        </button>
+                    </div>
+                ` : ''}
+            </section>
+        `;
+
+        bindEvents();
+    }
+
+    function bindEvents() {
+        const root = document.getElementById('dayEdgeRoot');
+        if (!root) return;
+
+        const btnRef = document.getElementById('btnDayEdgeRefresh');
+        if (btnRef) btnRef.addEventListener('click', () => loadData(true));
+
+        root.querySelectorAll('[data-bench-tab]').forEach(el => {
+            el.addEventListener('click', () => {
+                state.benchTab = el.getAttribute('data-bench-tab') || 'lo3y';
+                render();
+            });
+        });
+
+        root.querySelectorAll('[data-preset]').forEach(el => {
+            el.addEventListener('click', () => {
+                applyPreset(el.getAttribute('data-preset') || 'live');
+                state.showAllRows = false;
+                render();
+            });
+        });
+
+        root.querySelectorAll('[data-edge-filter]').forEach(el => {
+            el.addEventListener('click', () => {
+                state.ledgerEdgeFilter = el.getAttribute('data-edge-filter') || 'ALL';
+                state.showAllRows = false;
+                render();
+            });
+        });
+
+        const selStrat = document.getElementById('selDeStrategy');
+        if (selStrat) {
+            selStrat.addEventListener('change', () => {
+                state.ledgerStrategy = selStrat.value;
+                render();
+            });
+        }
+
+        const fIn = document.getElementById('deFromDate');
+        const tIn = document.getElementById('deToDate');
+        if (fIn) fIn.addEventListener('change', () => { state.fromDate = fIn.value; state.activePreset = 'custom'; render(); });
+        if (tIn) tIn.addEventListener('change', () => { state.toDate = tIn.value; state.activePreset = 'custom'; render(); });
+
+        const btnExp = document.getElementById('btnDeExpandAll');
+        if (btnExp) btnExp.addEventListener('click', () => {
+            state.expandAll = !state.expandAll;
+            if (!state.expandAll) state.expandedDates.clear();
+            render();
+        });
+
+        const btnShow = document.getElementById('btnDeShowAll');
+        if (btnShow) btnShow.addEventListener('click', () => {
+            state.showAllRows = !state.showAllRows;
+            render();
+        });
+
+        root.querySelectorAll('[data-toggle-date]').forEach(tr => {
+            tr.addEventListener('click', () => {
+                const dt = tr.getAttribute('data-toggle-date');
+                if (!dt) return;
+                if (state.expandAll) { state.expandAll = false; state.expandedDates.clear(); }
+                else if (state.expandedDates.has(dt)) state.expandedDates.delete(dt);
+                else state.expandedDates.add(dt);
+                render();
+            });
+        });
+
+        root.querySelectorAll('[data-copy-block]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const k = btn.getAttribute('data-copy-block');
+                const d = state.data;
+                const p = d.modernAiToday.actionablePicks;
+                let txt = '';
+                if (k === 'dayedge_lo') {
+                    txt = `[Day-Edge Radar ${d.targetDate}] ${d.todayRadar.loEdge.label}\n- Lô Top 2 Bỏ Ngày Đỏ: ${p.loTop2NoRed.played ? p.loTop2NoRed.numbers.join(', ') : 'TẠM NGHỈ'}\n- Xiên 2 Vàng/Tốt: ${p.xien2GoldGood.played ? p.xien2GoldGood.pair.join('-') : 'TẠM NGHỈ'}`;
+                } else if (k === 'lo9ai') {
+                    txt = `[Lô 9-AI Super Fusion ${d.targetDate}]\n- 9-AI Top 6: ${p.lo9AiTop6.numbers.join(', ')}\n- 9-AI Pure: ${p.lo9AiPure.numbers.join(', ')}`;
+                } else if (k === 'de15mod') {
+                    txt = `[Đề 15s + 4 AI Hiện Đại ${d.targetDate}]\n- X2: ${p.deSuper15Modern.x2.join(', ')}\n- X1: ${p.deSuper15Modern.x1.join(', ')}`;
+                } else if (k === 'de10veto') {
+                    txt = `[Đề 10s + Veto Modern AI ${d.targetDate}]\n- X2: ${p.deSuper10Veto.x2.join(', ')}\n- X1: ${p.deSuper10Veto.x1.join(', ')}`;
+                }
+                try {
+                    await navigator.clipboard.writeText(txt);
+                    showToast('Đã sao chép phiếu đánh!');
+                } catch (_) {
+                    window.prompt('Sao chép phiếu đánh:', txt);
+                }
+            });
+        });
+    }
+
+    async function loadData(force = false) {
+        const root = document.getElementById('dayEdgeRoot');
+        if (root && force) {
+            root.innerHTML = `<div class="bm-card p-10 text-center text-xs text-slate-500"><i class="bi bi-arrow-repeat animate-spin text-rose-600 mr-1"></i> Đang làm mới Radar Tín Hiệu Ngày &amp; 4 AI Hiện Đại...</div>`;
+        }
+        try {
+            const url = force ? '/api/day-edge-radar?refresh=1' : '/api/day-edge-radar';
+            const res = await fetch(url);
+            const json = await res.json();
+            if (!json || !json.success) throw new Error(json?.error || 'Không tải được dữ liệu Day-Edge Radar');
+            state.data = json;
+            applyPreset('live');
+            render();
+        } catch (err) {
+            if (root) {
+                root.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-bold text-rose-700"><i class="bi bi-exclamation-triangle-fill mr-1"></i> Lỗi tải dữ liệu: ${esc(err.message)}</div>`;
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => loadData(false));
+})();
