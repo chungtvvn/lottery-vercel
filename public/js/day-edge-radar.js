@@ -258,6 +258,99 @@
         `;
     }
 
+    function zCell(stat, base) {
+        if (!stat || stat.roi == null) return '<span class="text-slate-300">—</span>';
+        const z = Number(stat.z) || 0;
+        const cls = z >= 2 ? 'bg-emerald-600 text-white' : z >= 1 ? 'bg-emerald-100 text-emerald-900' : z <= -2 ? 'bg-rose-600 text-white' : z <= -1 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
+        return `<span class="inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${cls}" title="z = ${z} (so với ngẫu nhiên ${base}%)">${stat.roi > 0 ? '+' : ''}${stat.roi}%</span>`;
+    }
+
+    function renderLongHorizon(d) {
+        const lh = d.longHorizon;
+        if (!lh || !Array.isArray(lh.strategies)) return '';
+        const periods = lh.periods || [];
+        const years = (lh.strategies[0]?.byYear || []).map(y => y.year);
+        const verdictOf = s => {
+            const a = s.byPeriod.p2008_2019, b = s.byPeriod.p2020_2025, c = s.byPeriod.p2026;
+            if ((a?.z || 0) >= 1.5 && (b?.z || 0) >= 1.5) return { t: '✅ Có lợi thế dài hạn', c: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
+            if ((b?.z || 0) >= 2 && (c?.z || 0) >= 2) return { t: '🟡 Dương từ 2020, không có 2008–2019', c: 'bg-amber-100 text-amber-900 border-amber-300' };
+            if ((c?.z || 0) >= 2) return { t: '⚠️ Chỉ tốt riêng năm 2026', c: 'bg-orange-100 text-orange-800 border-orange-300' };
+            return { t: '❌ Không khác ngẫu nhiên', c: 'bg-rose-100 text-rose-800 border-rose-300' };
+        };
+        const lvMeta = { GOLD: '🌟 Vàng Đỉnh', GOOD: '🟢 Tốt', NEUTRAL: '⚪ Trung Tính', RED: '🔴 Đỏ' };
+
+        return `
+            <section class="bm-card overflow-hidden border-2 border-blue-200">
+                <div class="p-5 sm:p-6 bg-gradient-to-r from-blue-50 via-white to-slate-50 border-b border-blue-100">
+                    <span class="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+                        <i class="bi bi-hourglass-split"></i> KIỂM ĐỊNH DÀI HẠN ${esc(periods.find(p => p.id === 'pAll')?.label || '2008–2026')} · ${lh.totalDays} KỲ · STRICT PIT
+                    </span>
+                    <h2 class="mt-2 text-lg sm:text-xl font-black text-slate-900">Chiến lược nào có lợi thế thật qua 19 năm, chiến lược nào chỉ đẹp riêng năm 2026?</h2>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Engine được tinh chỉnh trong năm 2026, nên giai đoạn <strong>2008–2019</strong> là phép thử ngoài mẫu thật sự. Ô màu xanh đậm/đỏ đậm là |z| ≥ 2 so với dàn ngẫu nhiên cùng cấu trúc. Cập nhật lần cuối: ${fmtIsoVi(lh.dataThrough)}.
+                    </p>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="bm-table w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <th class="py-2.5 pl-4 pr-2">Chiến lược</th>
+                                <th class="py-2.5 px-2 text-center">Ngẫu nhiên</th>
+                                ${periods.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.label)}</th>`).join('')}
+                                <th class="py-2.5 px-2 text-center">Năm vượt NN</th>
+                                <th class="py-2.5 pl-2 pr-4">Kết luận</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${lh.strategies.map(s => {
+                                const v = verdictOf(s);
+                                return `
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="py-2.5 pl-4 pr-2 font-black text-slate-900">${esc(s.name)}</td>
+                                        <td class="py-2.5 px-2 text-center font-mono text-slate-500">${s.randomRoi}%</td>
+                                        ${periods.map(p => `<td class="py-2.5 px-2 text-center">${zCell(s.byPeriod[p.id], s.randomRoi)}<div class="text-[9px] text-slate-400 font-mono">z ${s.byPeriod[p.id]?.z ?? '—'}</div></td>`).join('')}
+                                        <td class="py-2.5 px-2 text-center font-mono font-bold">${s.yearsBeatRandom}/${s.totalYears}</td>
+                                        <td class="py-2.5 pl-2 pr-4"><span class="inline-block rounded-lg border px-2 py-0.5 text-[10px] font-black ${v.c}">${v.t}</span></td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-5 py-4 border-t border-slate-100">
+                    <div class="text-[11px] font-black uppercase text-slate-500 mb-2">ROI từng năm (di chuột để xem z)</div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="text-[10px] border-collapse">
+                            <thead><tr><th class="pr-2 text-left text-slate-500"></th>${years.map(y => `<th class="px-0.5 font-mono text-slate-500">${y.slice(2)}</th>`).join('')}</tr></thead>
+                            <tbody>
+                                ${lh.strategies.map(s => `<tr><td class="pr-2 py-0.5 font-bold text-slate-700 whitespace-nowrap">${esc(s.name.replace(' (dữ liệu thô)', ''))}</td>${s.byYear.map(y => `<td class="px-0.5 py-0.5">${zCell(y, s.randomRoi)}</td>`).join('')}</tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="px-5 py-4 border-t border-slate-100 bg-slate-50/60">
+                    <div class="text-[11px] font-black uppercase text-slate-500 mb-2">Bộ đèn Day-Edge qua các giai đoạn (ROI Lô Top 2 / Xiên 2)</div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="bm-table w-full text-left border-collapse text-xs">
+                            <thead><tr class="text-slate-500"><th class="py-1.5 pr-2">Đèn</th>${periods.map(p => `<th class="py-1.5 px-2 text-center">${esc(p.label)}</th>`).join('')}</tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${(lh.edgeTable || []).map(e => `
+                                    <tr>
+                                        <td class="py-1.5 pr-2 font-bold whitespace-nowrap">${lvMeta[e.level] || e.level}</td>
+                                        ${periods.map(p => { const o = e.periods[p.id]; return `<td class="py-1.5 px-2 text-center whitespace-nowrap"><span class="text-[10px] text-slate-400">${o.top2.n}k</span> ${zCell(o.top2, -1.8)} / ${zCell(o.xien, -3.9)}</td>`; }).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-2 text-[11px] text-rose-700 font-semibold">
+                        <i class="bi bi-exclamation-triangle-fill"></i> Thứ tự Vàng &gt; Tốt &gt; Trung tính &gt; Đỏ chỉ đúng trong năm 2026. Ở 2008–2019 ngày Đỏ còn tốt hơn ngày Tốt → đèn chỉ dùng để theo dõi, không dùng để tăng/giảm vốn.
+                    </p>
+                </div>
+            </section>
+        `;
+    }
+
     function render() {
         const root = document.getElementById('dayEdgeRoot');
         if (!root || !state.data) return;
@@ -309,13 +402,15 @@
                 </div>
             </section>
 
+            ${renderLongHorizon(d)}
+
             <!-- PHẦN 1: RADAR ĐÈN TÍN HIỆU HÔM NAY -->
             <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <!-- CARD 1A: LÔ & XIÊN 2 -->
                 <div class="rounded-3xl border-2 p-5 sm:p-6 shadow-xs space-y-4 ${loSt.card}">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-500">1. RADAR LÔ &amp; XIÊN 2 · KIỂM CHỨNG 3 NĂM (${d.total3YDraws} KỲ)</div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-500">1. RADAR LÔ &amp; XIÊN 2 · THỬ NGHIỆM (CHƯA XÁC NHẬN QUA 19 NĂM)</div>
                             <h2 class="mt-1 text-xl font-black text-slate-900 flex items-center gap-2">
                                 <span>${loE.icon}</span>
                                 <span>${esc(loE.label)}</span>
@@ -437,7 +532,7 @@
                                         </td>
                                         <td class="py-2.5 pl-2 pr-4 text-center font-mono">
                                             <span class="font-black ${row.xien2.roi >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${row.xien2.winRate}% · ${fmtPct(row.xien2.roi, true)}</span>
-                                            <div class="text-[10px] ${row.xien2.pVal < 0.05 ? 'font-black text-emerald-700' : 'text-slate-400'}">p = ${row.xien2.pVal}${row.xien2.pVal < 0.05 ? ' ✓ Đạt chuẩn!' : ''}</div>
+                                            <div class="text-[10px] text-slate-400">p = ${row.xien2.pVal} (chỉ 2024–26)</div>
                                         </td>
                                     </tr>
                                 `;

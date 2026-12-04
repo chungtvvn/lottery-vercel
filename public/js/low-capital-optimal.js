@@ -336,6 +336,54 @@
         `;
     }
 
+    function renderLongHorizonStrip(lh) {
+        if (!lh || !Array.isArray(lh.components) || !lh.components.length) return '';
+        const cell = (roi, z) => {
+            if (roi == null) return '<span class="text-slate-300">—</span>';
+            const zz = Number(z) || 0;
+            const cls = zz >= 2 ? 'text-emerald-700 font-black' : zz <= -1 ? 'text-rose-600 font-bold' : 'text-slate-600';
+            return `<span class="${cls}">${roi > 0 ? '+' : ''}${roi}%</span> <span class="text-[9px] text-slate-400">z${zz}</span>`;
+        };
+        return `
+            <div class="px-5 sm:px-6 py-4 bg-blue-50/50 border-b border-blue-100">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                    <div class="text-xs font-black text-blue-900 flex items-center gap-1.5">
+                        <i class="bi bi-hourglass-split"></i>
+                        Kiểm định dài hạn 19 năm (${lh.totalDays} kỳ, Strict PIT) — thành phần nào có lợi thế thật?
+                    </div>
+                    <a href="/day-edge" class="text-[11px] font-bold text-blue-700 hover:underline">Xem chi tiết từng năm →</a>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-[11px] font-mono">
+                        <thead>
+                            <tr class="text-slate-500 font-sans">
+                                <th class="py-1 pr-2">Thành phần</th>
+                                <th class="py-1 px-2 text-center">Ngẫu nhiên</th>
+                                <th class="py-1 px-2 text-center">2008–2019</th>
+                                <th class="py-1 px-2 text-center">2020–2025</th>
+                                <th class="py-1 px-2 text-center">2026</th>
+                                <th class="py-1 pl-2 font-sans">Kết luận</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-blue-100/70">
+                            ${lh.components.map(c => `
+                                <tr>
+                                    <td class="py-1 pr-2 font-sans font-bold text-slate-800 whitespace-nowrap">${esc(c.name)}</td>
+                                    <td class="py-1 px-2 text-center text-slate-500">${c.randomRoi}%</td>
+                                    <td class="py-1 px-2 text-center whitespace-nowrap">${cell(c.roi2008_2019, c.z2008_2019)}</td>
+                                    <td class="py-1 px-2 text-center whitespace-nowrap">${cell(c.roi2020_2025, c.z2020_2025)}</td>
+                                    <td class="py-1 px-2 text-center whitespace-nowrap">${cell(c.roi2026, c.z2026)}</td>
+                                    <td class="py-1 pl-2 font-sans text-[10px] font-semibold text-slate-700">${esc(c.verdictLabel)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-600"><i class="bi bi-info-circle-fill text-blue-600"></i> ${esc(lh.deNote)}</p>
+            </div>
+        `;
+    }
+
     function render() {
         const mount = document.getElementById('lowCapitalOptimalMount');
         if (!mount) return;
@@ -452,6 +500,8 @@
                         }).join('')}
                     </div>
                 </div>
+
+                ${renderLongHorizonStrip(data.longHorizon)}
 
                 <!-- PHIẾU CHỐT HÔM NAY CHO GÓI ĐANG CHỌN -->
                 <div class="p-5 sm:p-6 space-y-5 bg-white">

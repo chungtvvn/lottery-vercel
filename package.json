@@ -31,9 +31,9 @@
     "test:loto-adaptive-bet-count": "node scripts/test-loto-adaptive-bet-count.js",
     "test:posterior-calibrated-cutoff": "node scripts/test-posterior-calibrated-cutoff.js",
     "test:milestone-snapshot-immutability": "node scripts/test-milestone-snapshot-immutability.js",
-  "test:backtest-fingerprint": "node scripts/test-backtest-fingerprint.js",
-  "test:strict-pit": "node scripts/test-strict-point-in-time.js",
-  "test:strict-evidence-ranker": "node scripts/test-strict-evidence-ranker.js",
+    "test:backtest-fingerprint": "node scripts/test-backtest-fingerprint.js",
+    "test:strict-pit": "node scripts/test-strict-point-in-time.js",
+    "test:strict-evidence-ranker": "node scripts/test-strict-evidence-ranker.js",
     "test:strict-bayes-refiner": "node scripts/test-strict-bayes-refiner.js",
     "test:hierarchical-chain-calibrator": "node scripts/test-hierarchical-chain-calibrator.js",
     "research:hierarchical-chain-calibration": "node scripts/research-hierarchical-chain-calibration.js",
@@ -92,7 +92,9 @@
     "cf:cron:secret:telegram-token": "npx wrangler secret put TELEGRAM_BOT_TOKEN -c wrangler.daily-update.toml",
     "cf:cron:secret:telegram-webhook": "npx wrangler secret put TELEGRAM_WEBHOOK_SECRET -c wrangler.daily-update.toml",
     "cf:cron:secret:telegram-chat": "npx wrangler secret put TELEGRAM_CHAT_ID -c wrangler.daily-update.toml",
-    "cf:cron:kv:create": "npx wrangler kv namespace create TELEGRAM_STATE -c wrangler.daily-update.toml"
+    "cf:cron:kv:create": "npx wrangler kv namespace create TELEGRAM_STATE -c wrangler.daily-update.toml",
+    "research:long-horizon": "node scripts/build-long-horizon-validation.js",
+    "test:long-horizon-ui": "node scripts/test-long-horizon-ui.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1057.0",
