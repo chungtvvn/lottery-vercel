@@ -11,8 +11,9 @@
 
     const state = {
         data: null,
+        champTab: 'primary', // 'primary' | 'runnerUp' | 'fixedBackup'
         benchTab: 'lo3y', // 'lo3y' | 'de2026'
-        ledgerStrategy: 'lo_top2_nored',
+        ledgerStrategy: 'lo_10ai_clean_veto',
         ledgerEdgeFilter: 'ALL', // 'ALL' | 'GOLD' | 'GOOD' | 'NEUTRAL' | 'RED'
         fromDate: '',
         toDate: '',
@@ -23,7 +24,10 @@
     };
 
     const STRATEGY_OPTIONS = [
-        { id: 'lo_top2_nored', label: '🛡️ Lô Top 2 Bỏ Ngày Đỏ (~3.8M · 3Y +9.3%)', type: 'LO' },
+        { id: 'lo_10ai_clean_veto', label: '🏆 [Đề Xuất #1] Lô 10-AI Pure Không Rơi + Veto 25 Đáy (~6.1M · 7Y z=+3.85)', type: 'LO' },
+        { id: 'lo_5ai_pure_nodrop', label: '🥈 [Đề Xuất #2] Lô 5AI Pure ≥2 AI Không Lô Rơi (~7.2M · 3Y 27/36 tháng)', type: 'LO' },
+        { id: 'lo_10ai_top6', label: '🛡️ [Cố Định 6s] Lô 10-AI (+Cầu Vị Trí 54s) Top 6 (13.2M · 15Y 94/180 tháng)', type: 'LO' },
+        { id: 'lo_top2_nored', label: '⚡ Lô Top 2 Bỏ Ngày Đỏ (~3.8M · 3Y +9.3%)', type: 'LO' },
         { id: 'xien2_gold_good', label: '🌟 Xiên 2 Chỉ Vàng & Tốt (~0.4M · 3Y +38.2%)', type: 'XIEN' },
         { id: 'lo_9ai_top6', label: '🔥 Lô 9-AI Super Fusion Top 6 (13.2M · 3Y +594M)', type: 'LO' },
         { id: 'lo_9ai_pure', label: '🤖 Lô 9-AI Fusion Pure (~9M · 3Y +6.4%)', type: 'LO' },
@@ -131,6 +135,7 @@
 
         const asc = [...filteredDesc].reverse();
         let cumM = 0, peakM = 0, maxDDM = 0, totalStakeM = 0, totalPayoutM = 0, wins = 0, hits = 0, played = 0;
+        let curLossDays = 0, maxLossDays = 0;
         const cumMap = new Map();
 
         for (const r of asc) {
@@ -143,7 +148,13 @@
                 cumM += prof;
                 if (cumM > peakM) peakM = cumM;
                 else if (peakM - cumM > maxDDM) maxDDM = peakM - cumM;
-                if (prof > 0) wins++;
+                if (prof > 0) {
+                    wins++;
+                    curLossDays = 0;
+                } else {
+                    curLossDays++;
+                    if (curLossDays > maxLossDays) maxLossDays = curLossDays;
+                }
                 if (s.isHit) hits++;
             }
             cumMap.set(r.date, Number(cumM.toFixed(1)));
@@ -168,7 +179,8 @@
                 netM,
                 roi,
                 maxDDM: Number(maxDDM.toFixed(1)),
-                calmar
+                calmar,
+                maxLossDays
             }
         };
     }
@@ -263,6 +275,304 @@
         const z = Number(stat.z) || 0;
         const cls = z >= 2 ? 'bg-emerald-600 text-white' : z >= 1 ? 'bg-emerald-100 text-emerald-900' : z <= -2 ? 'bg-rose-600 text-white' : z <= -1 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
         return `<span class="inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${cls}" title="z = ${z} (so với ngẫu nhiên ${base}%)">${stat.roi > 0 ? '+' : ''}${stat.roi}%</span>`;
+    }
+
+    function renderLoMonthlyChampion(d) {
+        const c = d.loMonthlyChampion;
+        if (!c || !c.primary) return '';
+        const tabs = [
+            { key: 'primary', short: '🏆 #1 · 10-AI Không Rơi + Veto 25 Đáy (~6.1M)', obj: c.primary },
+            { key: 'runnerUp', short: '🥈 #2 · 5AI Pure Không Rơi (~7.2M)', obj: c.runnerUp },
+            { key: 'fixedBackup', short: '🛡️ #3 · 10-AI Top 6 Cố Định (13.2M)', obj: c.fixedBackup }
+        ];
+        const activeTab = tabs.find(t => t.key === state.champTab) || tabs[0];
+        const active = activeTab.obj;
+        const s3 = active.stats3Y || {};
+        const s26 = active.stats2026 || {};
+        const sLv = active.statsLive || {};
+        const v7 = active.validation7Y || null;
+        const v15 = active.validation15Y || null;
+        const vPre = active.validationPre20 || null;
+
+        const monthsByYear = {};
+        for (const m of (s3.months || [])) {
+            const yr = String(m.month || '').slice(0, 4);
+            if (!monthsByYear[yr]) monthsByYear[yr] = {};
+            monthsByYear[yr][Number(String(m.month).slice(5, 7))] = m;
+        }
+        const yearsList = Object.keys(monthsByYear).sort();
+
+        const pri = c.primary;
+        const run = c.runnerUp;
+        const fix = c.fixedBackup;
+        const schoolLabelMap = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', grok: 'Grok', muse: 'Muse' };
+
+        return `
+            <section class="bm-card overflow-hidden border-2 border-emerald-300 shadow-sm">
+                <div class="p-5 sm:p-6 bg-gradient-to-r from-emerald-50 via-white to-teal-50/70 border-b border-emerald-200">
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                        <div class="max-w-3xl">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-white">
+                                <i class="bi bi-trophy-fill text-amber-300"></i> ĐỀ XUẤT TỐT NHẤT DÀNH CHO LÔ · LÃI ĐỀU NHẤT THEO THÁNG (10-AI STRICT PIT)
+                            </span>
+                            <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900">
+                                Quán Quân Lô Đa AI Lãi Đều Theo Tháng — Kỳ <span class="text-emerald-700 font-mono">${fmtIsoVi(c.targetDate)}</span>
+                            </h2>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                                Tuyển chọn từ <strong>55 cấu hình kết hợp 10 động cơ AI</strong> (5 AI Động + 4 AI Hiện Đại Hedge + Cầu Vị Trí 54 chữ số) kiểm định 100% Strict-PIT suốt <strong>15 năm (2012–2026 · 180 tháng)</strong>, tối ưu hóa <strong>% tháng có lãi, chuỗi tháng lỗ ngắn nhất và tỷ số Sharpe/Calmar</strong>.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" data-copy-block="lo_champ_1" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-black transition cursor-pointer shadow-xs">
+                                <i class="bi bi-clipboard-check-fill"></i> Copy Đề Xuất #1
+                            </button>
+                            <button type="button" data-copy-block="lo_champ_all" class="bm-pill-btn text-xs">
+                                <i class="bi bi-copy"></i> Copy cả 3 phương án
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 LIVE RECOMMENDATION CARDS FOR TODAY -->
+                <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white">
+                    <!-- #1 PRIMARY CHAMPION (6 cols) -->
+                    <div class="lg:col-span-6 rounded-2xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/40 p-4 sm:p-5 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700">${esc(pri.badge)}</div>
+                                <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${esc(pri.name)}</div>
+                            </div>
+                            <span class="rounded-lg bg-emerald-700 text-white px-2.5 py-1 font-mono text-[11px] font-black shrink-0">${pri.today.numbers.length} số · ${pri.today.stakeM}M</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">${esc(pri.formula)}</p>
+                        <div class="rounded-xl border border-emerald-200 bg-white p-3 space-y-2">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-black text-emerald-900">🎯 Số chốt kỳ ${fmtIsoVi(c.targetDate)} (Đánh phẳng 100đ/con):</span>
+                                <span class="font-mono text-slate-500">Vốn 1/10x: <b>${pri.today.scale10StakeM}M</b></span>
+                            </div>
+                            ${pri.today.played
+                                ? `<div class="flex flex-wrap gap-2">
+                                    ${(pri.today.votes || []).map(v => `
+                                        <div class="inline-flex items-center gap-1.5 rounded-xl border-2 border-emerald-500 bg-emerald-600 px-3 py-1.5 text-white shadow-xs">
+                                            <span class="font-mono text-base font-black">${esc(v.number)}</span>
+                                            <span class="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">${v.count} AI</span>
+                                            ${v.models?.length ? `<span class="text-[9px] text-emerald-100 hidden sm:inline">${v.models.map(m => schoolLabelMap[m] || m).join('+')}</span>` : ''}
+                                        </div>
+                                    `).join('')}
+                                  </div>`
+                                : `<div class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Hôm nay không có số nào vượt qua đủ 3 tầng lọc (≥2 AI + Không Rơi + Veto 25 Đáy) → Tạm nghỉ bảo toàn vốn.</div>`}
+                            <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                                <span><i class="bi bi-funnel-fill text-rose-500"></i> Đã lọc Lô rơi D-1: <b class="font-mono text-rose-700">${pri.today.removedDrops.length ? pri.today.removedDrops.join(', ') : 'Không có'}</b></span>
+                                <span><i class="bi bi-shield-x text-indigo-500"></i> Bị Veto 25% Đáy 10-AI: <b class="font-mono text-indigo-700">${pri.today.vetoedByModBridge.length ? pri.today.vetoedByModBridge.join(', ') : 'Không có'}</b></span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
+                            <div class="rounded-xl bg-white border border-emerald-200 p-2">
+                                <div class="font-sans text-[10px] font-bold text-slate-500">7 Năm (84m)</div>
+                                <div class="font-black text-emerald-700">${v7 ? `${v7.posMonths}/${v7.totalMonths} (${v7.posMonthPct}%)` : '—'}</div>
+                                <div class="text-[10px] text-slate-500">${v7 ? `ROI +${v7.roi}% · z=${v7.zScore}` : ''}</div>
+                            </div>
+                            <div class="rounded-xl bg-white border border-emerald-200 p-2">
+                                <div class="font-sans text-[10px] font-bold text-slate-500">3 Năm (36m)</div>
+                                <div class="font-black text-emerald-700">${pri.stats3Y.posMonths}/${pri.stats3Y.totalMonths} (${pri.stats3Y.posMonthPct}%)</div>
+                                <div class="text-[10px] text-slate-500">ROI ${fmtPct(pri.stats3Y.roi, true)} · ${pri.stats3Y.calmar}x</div>
+                            </div>
+                            <div class="rounded-xl bg-white border border-emerald-200 p-2">
+                                <div class="font-sans text-[10px] font-bold text-slate-500">Live 28/08+</div>
+                                <div class="font-black text-amber-700">${fmtPct(pri.statsLive.roi, true)}</div>
+                                <div class="text-[10px] text-slate-500">${fmtM(pri.statsLive.profitM, true)}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- #2 RUNNER-UP & #3 FIXED BACKUP (6 cols stacked) -->
+                    <div class="lg:col-span-6 grid grid-cols-1 gap-3.5">
+                        <div class="rounded-2xl border border-teal-200 bg-teal-50/30 p-4 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-black uppercase text-teal-700">${esc(run.badge)}</div>
+                                    <div class="text-sm font-black text-slate-900">${esc(run.name)}</div>
+                                </div>
+                                <button type="button" data-copy-block="lo_champ_2" class="bm-pill-btn text-[11px] shrink-0"><i class="bi bi-clipboard"></i> Copy (${run.today.stakeM}M)</button>
+                            </div>
+                            ${renderChips(run.today.numbers, 'bg-white text-teal-900 border-teal-300')}
+                            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-slate-600">
+                                <span>3Y: <b class="text-emerald-700">${run.stats3Y.posMonths}/${run.stats3Y.totalMonths} tháng (${run.stats3Y.posMonthPct}%)</b> · <b>${fmtM(run.stats3Y.profitM, true)}</b> (${fmtPct(run.stats3Y.roi, true)})</span>
+                                <span>2026: <b class="text-emerald-700">${run.stats2026.posMonths}/${run.stats2026.totalMonths} tháng</b></span>
+                                <span>Chuỗi thua max: <b class="text-rose-700">${run.stats3Y.maxLossDays} ngày / ${run.stats3Y.maxLossMonths} tháng</b></span>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/25 p-4 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-black uppercase text-indigo-700">${esc(fix.badge)}</div>
+                                    <div class="text-sm font-black text-slate-900">${esc(fix.name)}</div>
+                                </div>
+                                <button type="button" data-copy-block="lo_champ_3" class="bm-pill-btn text-[11px] shrink-0"><i class="bi bi-clipboard"></i> Copy (${fix.today.stakeM}M)</button>
+                            </div>
+                            ${renderChips(fix.today.numbers, 'bg-white text-indigo-900 border-indigo-300')}
+                            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-slate-600">
+                                <span>15Y: <b class="text-indigo-700">${fix.validation15Y ? `${fix.validation15Y.posMonths}/${fix.validation15Y.totalMonths} tháng (${fix.validation15Y.posMonthPct}%)` : '—'}</b></span>
+                                <span>7Y: <b class="text-emerald-700">${fix.validation7Y ? `${fix.validation7Y.posMonths}/${fix.validation7Y.totalMonths} (+${fix.validation7Y.roi}%)` : '—'}</b></span>
+                                <span>Live: <b class="text-amber-700">${fmtPct(fix.statsLive.roi, true)}</b></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INTERACTIVE 36-MONTH CONSISTENCY HEATMAP (2024-01 -> 2026-12) -->
+                <div class="border-t border-slate-200 bg-slate-50/60 p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                        <div>
+                            <h3 class="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                                <i class="bi bi-calendar3 text-emerald-600"></i>
+                                Bản Đồ Lãi/Lỗ Từng Tháng (36 Tháng OOS: 01/2024 → 12/2026 · Strict PIT)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Di chuột vào từng ô tháng để xem số kỳ, tổng nháy, vốn, lãi/lỗ, lũy kế và chuỗi ngày thua dài nhất trong tháng.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${tabs.map(t => `<button type="button" data-champ-tab="${t.key}" class="bm-pill-btn ${state.champTab === t.key ? 'is-active' : ''}">${esc(t.short)}</button>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 6 KPI TILES FOR ACTIVE TAB -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Tháng lãi (7Y · 2020–26)</div>
+                            <div class="font-mono text-sm font-black text-emerald-700">${v7 ? `${v7.posMonths}/${v7.totalMonths} (${v7.posMonthPct}%)` : '—'}</div>
+                            <div class="text-[10px] font-mono text-slate-500">${v7 ? `ROI +${v7.roi}% · z=${v7.zScore}` : ''}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Tháng lãi (3Y · 2024–26)</div>
+                            <div class="font-mono text-sm font-black text-emerald-700">${s3.posMonths}/${s3.totalMonths} (${s3.posMonthPct}%)</div>
+                            <div class="text-[10px] font-mono text-slate-500">Sharpe/tháng: ${s3.monthlySharpe}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Lãi 3 Năm · P/DD</div>
+                            <div class="font-mono text-sm font-black ${s3.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s3.profitM, true)}</div>
+                            <div class="text-[10px] font-mono text-indigo-700">ROI ${fmtPct(s3.roi, true)} · ${s3.calmar}x</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Chuỗi tháng lỗ max</div>
+                            <div class="font-mono text-sm font-black text-rose-700">${s3.maxLossMonths} tháng <span class="text-[10px] font-normal text-slate-400">(7Y: ${v7?.maxLossMonths ?? '—'}m)</span></div>
+                            <div class="text-[10px] font-mono text-slate-500">Tháng sâu nhất: ${fmtM(s3.worstMonthM, true)}</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Chuỗi ngày thua max</div>
+                            <div class="font-mono text-sm font-black text-rose-700">${s3.maxLossDays} ngày</div>
+                            <div class="text-[10px] font-mono text-slate-500">TB ${s3.avgNums} số · ${s3.avgStakePlayM}M/kỳ</div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">2026 · Live 28/08+</div>
+                            <div class="font-mono text-sm font-black text-amber-700">${s26.posMonths}/${s26.totalMonths}m (${fmtPct(s26.roi, true)})</div>
+                            <div class="text-[10px] font-mono text-emerald-700">Live: ${fmtM(sLv.profitM, true)} (${fmtPct(sLv.roi, true)})</div>
+                        </div>
+                    </div>
+
+                    <!-- 36-MONTH MATRIX (YEAR x 12 MONTHS) -->
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-center border-collapse text-[11px] font-mono">
+                            <thead>
+                                <tr class="text-slate-500">
+                                    <th class="py-1.5 pr-2 text-left font-sans text-[10px] uppercase">Năm</th>
+                                    ${Array.from({ length: 12 }, (_, i) => `<th class="py-1.5 px-1">T${String(i + 1).padStart(2, '0')}</th>`).join('')}
+                                    <th class="py-1.5 pl-2 text-right font-sans text-[10px] uppercase">Tổng năm</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200/70">
+                                ${yearsList.map(yr => {
+                                    let yrProfit = 0, yrPos = 0, yrCnt = 0;
+                                    const cells = Array.from({ length: 12 }, (_, i) => {
+                                        const m = monthsByYear[yr][i + 1];
+                                        if (!m) return '<td class="p-1"><div class="rounded-lg bg-slate-100 text-slate-300 py-1.5">—</div></td>';
+                                        yrProfit += m.profitM;
+                                        yrCnt++;
+                                        if (m.profitM > 0) yrPos++;
+                                        const cls = m.profitM >= 30
+                                            ? 'bg-emerald-600 text-white border-emerald-700'
+                                            : (m.profitM > 0
+                                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                                : (m.profitM <= -30
+                                                    ? 'bg-rose-600 text-white border-rose-700'
+                                                    : 'bg-rose-100 text-rose-900 border-rose-300'));
+                                        const tip = `${m.month}: ${m.days} kỳ · ${m.hits} nháy · Vốn ${m.stakeM}M · Lãi/Lỗ ${m.profitM > 0 ? '+' : ''}${m.profitM}M (${m.roi > 0 ? '+' : ''}${m.roi}%) · Lũy kế ${m.cumM > 0 ? '+' : ''}${m.cumM}M · Chuỗi thua max ${m.maxLossDays} ngày`;
+                                        return `<td class="p-1"><div class="rounded-lg border px-1 py-1 leading-tight ${cls}" title="${esc(tip)}"><div class="font-black text-[10px]">${m.profitM > 0 ? '+' : ''}${m.profitM}M</div><div class="text-[9px] opacity-85">${m.roi > 0 ? '+' : ''}${m.roi}%</div></div></td>`;
+                                    }).join('');
+                                    return `
+                                        <tr>
+                                            <td class="py-1.5 pr-2 text-left font-black text-slate-800">${yr}<div class="text-[9px] font-normal text-slate-500">${yrPos}/${yrCnt}m+</div></td>
+                                            ${cells}
+                                            <td class="py-1.5 pl-2 text-right font-black ${yrProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'} whitespace-nowrap">${fmtM(yrProfit, true)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 15-YEAR MULTI-AI COMPARISON TABLE -->
+                ${Array.isArray(c.comparison7Y15Y) && c.comparison7Y15Y.length ? `
+                    <div class="border-t border-slate-200 bg-white">
+                        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-800 flex items-center justify-between flex-wrap gap-2">
+                            <span><i class="bi bi-table text-emerald-600 mr-1"></i> Bảng Đối Chiếu Top 10 Phương Pháp Lô Đa AI — 15 Năm Strict-PIT (2012–2026 · Ngẫu nhiên = -1.82%)</span>
+                            <span class="font-mono text-[10px] font-bold text-slate-500">Pre-2020 (96m) · 7Y (84m) · 3Y (36m) · 2026 (12m)</span>
+                        </div>
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="bm-table w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50/70 border-b border-slate-200 text-slate-600">
+                                        <th class="py-2 pl-4 pr-2">Phương pháp Lô Đa AI</th>
+                                        <th class="py-2 px-2 text-center">TB số</th>
+                                        <th class="py-2 px-2 text-center">7Y (84m) +M% · ROI · z</th>
+                                        <th class="py-2 px-2 text-center">3Y (36m) +M% · ROI · P/DD</th>
+                                        <th class="py-2 px-2 text-center">Chuỗi lỗ max (3Y)</th>
+                                        <th class="py-2 px-2 text-center">2026 · Live</th>
+                                        <th class="py-2 pl-2 pr-4 text-center">15Y (180m) · Pre-20</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${c.comparison7Y15Y.slice(0, 8).map((row, idx) => `
+                                        <tr class="${idx === 0 ? 'bg-emerald-50/45' : (idx === 1 ? 'bg-teal-50/25' : 'hover:bg-slate-50/70')}">
+                                            <td class="py-2 pl-4 pr-2 font-black text-slate-900">${idx === 0 ? '🏆 ' : (idx === 1 ? '🥈 ' : `${idx + 1}. `)}${esc(row.name)}</td>
+                                            <td class="py-2 px-2 text-center font-mono text-slate-600">${row.avgNums}s</td>
+                                            <td class="py-2 px-2 text-center font-mono">
+                                                <b class="text-emerald-700">${row.s7Y.posMonths}/${row.s7Y.totalMonths} (${row.s7Y.posMonthPct}%)</b>
+                                                <div class="text-[10px] text-slate-500">+${row.s7Y.roi}% · z=${row.s7Y.zScore}</div>
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono">
+                                                <b class="text-emerald-700">${row.s3Y.posMonths}/${row.s3Y.totalMonths} (${row.s3Y.posMonthPct}%)</b>
+                                                <div class="text-[10px] text-indigo-700">+${row.s3Y.roi}% · ${row.s3Y.calmar}x</div>
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono text-[11px]">
+                                                <b class="text-rose-700">${row.s3Y.maxLossMonths}m</b> · ${row.s3Y.maxLossDays}d
+                                                <div class="text-[10px] text-slate-400">Worst ${fmtM(row.s3Y.worstMonthM, true)}</div>
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono">
+                                                <span class="font-bold text-emerald-700">${row.s26.posMonths}/${row.s26.totalMonths} (+${row.s26.roi}%)</span>
+                                                <div class="text-[10px] font-black text-amber-700">Live +${row.sLv.roi}%</div>
+                                            </td>
+                                            <td class="py-2 pl-2 pr-4 text-center font-mono text-[11px]">
+                                                <span class="font-bold text-slate-700">${row.s15Y.posMonthPct}% (${row.s15Y.roi}%)</span>
+                                                <div class="text-[10px] text-rose-600">Pre20: ${row.sPre.roi}%</div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- HONEST SCIENTIFIC CAVEAT -->
+                <div class="px-5 py-3.5 bg-amber-50/70 border-t border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+                    <i class="bi bi-shield-exclamation text-amber-700 mr-1"></i>
+                    <strong>Minh bạch khoa học:</strong> ${esc(c.honestCaveat)}
+                    ${vPre ? ` <span class="font-mono text-rose-700">(Pre-2020 của phương án đang chọn: ${vPre.posMonths}/${vPre.totalMonths} tháng dương · ROI ${vPre.roi}% · 15Y tổng: ${v15?.posMonths}/${v15?.totalMonths} tháng · ROI ${v15?.roi}%).</span>` : ''}
+                </div>
+            </section>
+        `;
     }
 
     function renderLongHorizon(d) {
@@ -463,6 +773,8 @@
                     </div>
                 </div>
             </section>
+
+            ${renderLoMonthlyChampion(d)}
 
             ${renderLongHorizon(d)}
 
@@ -707,7 +1019,7 @@
                     <div class="text-xs font-black text-slate-700 uppercase tracking-wide mb-2.5">
                         <i class="bi bi-diagram-3-fill text-indigo-600 mr-1"></i> Dàn Số Hôm Nay Của Từng Mô Hình AI Hiện Đại Độc Lập (Tham Khảo)
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         ${(d.modernAiToday.individualEngines || []).map(eng => `
                             <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 space-y-2 text-[11px]">
                                 <div class="font-black text-slate-900">${esc(eng.name)}</div>
@@ -716,10 +1028,12 @@
                                     <span class="font-bold text-emerald-700">Lô Top 6:</span>
                                     <div class="mt-1 font-mono font-bold text-slate-800">${eng.loTop6.join(', ')}</div>
                                 </div>
-                                <div class="pt-1 border-t border-slate-200/70">
-                                    <span class="font-bold text-indigo-700">Đề Top 10:</span>
-                                    <div class="mt-1 font-mono font-bold text-slate-700">${eng.deTop10.join(', ')}</div>
-                                </div>
+                                ${eng.deTop10 && eng.deTop10.length ? `
+                                    <div class="pt-1 border-t border-slate-200/70">
+                                        <span class="font-bold text-indigo-700">Đề Top 10:</span>
+                                        <div class="mt-1 font-mono font-bold text-slate-700">${eng.deTop10.join(', ')}</div>
+                                    </div>
+                                ` : ''}
                             </div>
                         `).join('')}
                     </div>
@@ -791,7 +1105,7 @@
                     </div>
 
                     <!-- DYNAMIC KPI SUMMARY -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Số kỳ vào lệnh</div>
                             <div class="font-mono text-sm font-black text-slate-900">${ledSum.played}/${ledSum.totalDays} kỳ</div>
@@ -815,6 +1129,10 @@
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">MaxDD · P/DD</div>
                             <div class="font-mono text-sm font-black text-indigo-700">${ledSum.maxDDM}M · ${ledSum.calmar}x</div>
+                        </div>
+                        <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-rose-600">Chuỗi thua max</div>
+                            <div class="font-mono text-sm font-black text-rose-700">${ledSum.maxLossDays} ngày</div>
                         </div>
                     </div>
                 </div>
@@ -922,10 +1240,21 @@
         const btnRef = document.getElementById('btnDayEdgeRefresh');
         if (btnRef) btnRef.addEventListener('click', () => loadData(true));
 
+        root.querySelectorAll('[data-champ-tab]').forEach(el => {
+            el.addEventListener('click', () => {
+                const y = window.scrollY;
+                state.champTab = el.getAttribute('data-champ-tab') || 'primary';
+                render();
+                if (typeof window.scrollTo === 'function') window.scrollTo(0, y);
+            });
+        });
+
         root.querySelectorAll('[data-bench-tab]').forEach(el => {
             el.addEventListener('click', () => {
+                const y = window.scrollY;
                 state.benchTab = el.getAttribute('data-bench-tab') || 'lo3y';
                 render();
+                if (typeof window.scrollTo === 'function') window.scrollTo(0, y);
             });
         });
 
@@ -975,10 +1304,12 @@
             tr.addEventListener('click', () => {
                 const dt = tr.getAttribute('data-toggle-date');
                 if (!dt) return;
+                const y = window.scrollY;
                 if (state.expandAll) { state.expandAll = false; state.expandedDates.clear(); }
                 else if (state.expandedDates.has(dt)) state.expandedDates.delete(dt);
                 else state.expandedDates.add(dt);
                 render();
+                if (typeof window.scrollTo === 'function') window.scrollTo(0, y);
             });
         });
 
@@ -987,8 +1318,23 @@
                 const k = btn.getAttribute('data-copy-block');
                 const d = state.data;
                 const p = d.modernAiToday.actionablePicks;
+                const c = d.loMonthlyChampion;
                 let txt = '';
-                if (k === 'dayedge_lo') {
+                if (k === 'lo_champ_1' && c?.primary) {
+                    const t = c.primary.today;
+                    txt = `[Đề Xuất #1 Lô Đa AI Lãi Đều Tháng · Kỳ ${d.targetDate}]\n- 10-AI Pure Không Rơi + Veto 25 Đáy (${t.stakeM}M · 1/10x=${t.scale10StakeM}M): ${t.played ? t.numbers.join(', ') : 'TẠM NGHỈ'}`;
+                } else if (k === 'lo_champ_2' && c?.runnerUp) {
+                    const t = c.runnerUp.today;
+                    txt = `[Đề Xuất #2 Lô 5AI Pure Không Lô Rơi · Kỳ ${d.targetDate}]\n- Số chốt (${t.stakeM}M): ${t.played ? t.numbers.join(', ') : 'TẠM NGHỈ'}`;
+                } else if (k === 'lo_champ_3' && c?.fixedBackup) {
+                    const t = c.fixedBackup.today;
+                    txt = `[Đề Xuất #3 Lô 10-AI Top 6 Cố Định · Kỳ ${d.targetDate}]\n- Số chốt (13.2M): ${t.numbers.join(', ')}`;
+                } else if (k === 'lo_champ_all' && c) {
+                    txt = `[Đề Xuất Lô Đa AI Lãi Đều Tháng · Kỳ ${d.targetDate}]\n` +
+                        `1. #1 10-AI Pure Không Rơi + Veto 25 Đáy (${c.primary.today.stakeM}M): ${c.primary.today.played ? c.primary.today.numbers.join(', ') : 'TẠM NGHỈ'}\n` +
+                        `2. #2 5AI Pure Không Lô Rơi (${c.runnerUp.today.stakeM}M): ${c.runnerUp.today.played ? c.runnerUp.today.numbers.join(', ') : 'TẠM NGHỈ'}\n` +
+                        `3. #3 10-AI Top 6 Cố Định (13.2M): ${c.fixedBackup.today.numbers.join(', ')}`;
+                } else if (k === 'dayedge_lo') {
                     txt = `[Day-Edge Radar ${d.targetDate}] ${d.todayRadar.loEdge.label}\n- Lô Top 2 Bỏ Ngày Đỏ: ${p.loTop2NoRed.played ? p.loTop2NoRed.numbers.join(', ') : 'TẠM NGHỈ'}\n- Xiên 2 Vàng/Tốt: ${p.xien2GoldGood.played ? p.xien2GoldGood.pair.join('-') : 'TẠM NGHỈ'}`;
                 } else if (k === 'lo9ai') {
                     txt = `[Lô 9-AI Super Fusion ${d.targetDate}]\n- 9-AI Top 6: ${p.lo9AiTop6.numbers.join(', ')}\n- 9-AI Pure: ${p.lo9AiPure.numbers.join(', ')}`;
