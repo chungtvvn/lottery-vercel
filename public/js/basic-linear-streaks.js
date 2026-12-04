@@ -244,7 +244,8 @@
                                     <th class="py-2.5 px-2 text-right">TB Vốn/N</th>
                                     <th class="py-2.5 px-2 text-right">Lãi Ròng</th>
                                     <th class="py-2.5 px-2 text-right">ROI</th>
-                                    <th class="py-2.5 px-3 text-right">MaxDD</th>
+                                    <th class="py-2.5 px-2 text-right">MaxDD</th>
+                                    <th class="py-2.5 px-3 text-right">Chuỗi Thua Max</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -258,7 +259,8 @@
                                             <td class="py-2 px-2 text-right font-mono text-slate-600">${s.avgStakeM || 0}M</td>
                                             <td class="py-2 px-2 text-right font-mono font-black ${(s.profitM || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s.profitM || 0)}</td>
                                             <td class="py-2 px-2 text-right font-mono font-bold ${(s.roi || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${(s.roi || 0) >= 0 ? '+' : ''}${s.roi || 0}%</td>
-                                            <td class="py-2 px-3 text-right font-mono text-rose-500">-${s.maxDDM || 0}M</td>
+                                            <td class="py-2 px-2 text-right font-mono text-rose-500">-${s.maxDDM || 0}M</td>
+                                            <td class="py-2 px-3 text-right font-mono font-black text-rose-700">${s.maxLossStreak ?? 0}N${s.curLossStreak > 0 ? ` <span class="text-[10px] font-normal text-slate-500">(đang ${s.curLossStreak}N)</span>` : ''}</td>
                                         </tr>
                                     `;
                                 }).join('')}
@@ -274,7 +276,9 @@
                         <h4 class="text-xs font-black uppercase tracking-wider text-slate-700">
                             📊 Kiểm Chứng Strict-PIT 15 Năm (${esc(hr.report15Years.startDate)} → ${esc(hr.report15Years.endDate)} · ${hr.report15Years.totalDays.toLocaleString('vi-VN')} Kỳ · Thuần Dữ Liệu Thô D-1)
                         </h4>
-                        <span class="text-[11px] font-mono text-slate-500">File: ${esc(hr.report15Years.reportFile)}</span>
+                        <span class="text-[11px] font-mono text-rose-700 font-bold">
+                            Chuỗi thua dài nhất 15N: 🏆 20s ${hr.report15Years.summary15Y?.super20?.maxLossStreak ?? '--'}N · 🔥 Gov ${hr.report15Years.summary15Y?.govPrune20?.maxLossStreak ?? '--'}N · 🎲 Lô 15s ${hr.report15Years.summary15Y?.loBayes15?.maxLossStreak ?? '--'}N
+                        </span>
                     </div>
                     <div class="overflow-x-auto rounded-2xl border border-slate-200">
                         <table class="min-w-full text-xs text-left bg-white">
@@ -282,11 +286,11 @@
                                 <tr>
                                     <th class="py-2 px-3">Năm</th>
                                     <th class="py-2 px-2 text-right">Kỳ</th>
-                                    <th class="py-2 px-2 text-right">🏆 20s Năm</th>
+                                    <th class="py-2 px-2 text-right">🏆 20s (Lãi · Thua Max)</th>
                                     <th class="py-2 px-2 text-right">🏆 LK 20s</th>
-                                    <th class="py-2 px-2 text-right">🔥 Gov Năm</th>
+                                    <th class="py-2 px-2 text-right">🔥 Gov (Lãi · Thua Max)</th>
                                     <th class="py-2 px-2 text-right">🔥 LK Gov</th>
-                                    <th class="py-2 px-2 text-right">🎲 Lô 15s (Nháy · Năm)</th>
+                                    <th class="py-2 px-2 text-right">🎲 Lô 15s (Lãi · Thua Max)</th>
                                     <th class="py-2 px-3 text-right">🎲 LK Lô 15s</th>
                                 </tr>
                             </thead>
@@ -295,14 +299,26 @@
                                     <tr class="hover:bg-slate-50 ${y.year === '2026' ? 'bg-indigo-50/30 font-bold' : ''}">
                                         <td class="py-1.5 px-3 font-mono font-black text-slate-900">${esc(y.year)}</td>
                                         <td class="py-1.5 px-2 text-right font-mono text-slate-600">${y.loBayes15.days}</td>
-                                        <td class="py-1.5 px-2 text-right font-mono ${y.super20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.super20.profitM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.super20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.super20.profitM)} <span class="text-[10px] text-slate-400">(${y.super20.maxLossStreak}N)</span></td>
                                         <td class="py-1.5 px-2 text-right font-mono font-bold ${y.super20.cumM >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${fmtM(y.super20.cumM)}</td>
-                                        <td class="py-1.5 px-2 text-right font-mono ${y.govPrune20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.govPrune20.profitM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.govPrune20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.govPrune20.profitM)} <span class="text-[10px] text-slate-400">(${y.govPrune20.maxLossStreak}N)</span></td>
                                         <td class="py-1.5 px-2 text-right font-mono font-bold ${y.govPrune20.cumM >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(y.govPrune20.cumM)}</td>
-                                        <td class="py-1.5 px-2 text-right font-mono ${y.loBayes15.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}"><span class="text-[10px] text-slate-400">${y.loBayes15.avgHits}n · </span>${fmtM(y.loBayes15.profitM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.loBayes15.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.loBayes15.profitM)} <span class="text-[10px] text-slate-400">(${y.loBayes15.maxLossStreak}N)</span></td>
                                         <td class="py-1.5 px-3 text-right font-mono font-bold ${y.loBayes15.cumM >= 0 ? 'text-purple-700' : 'text-rose-700'}">${fmtM(y.loBayes15.cumM)}</td>
                                     </tr>
                                 `).join('')}
+                                ${hr.report15Years.summary15Y ? `
+                                    <tr class="bg-slate-900 text-white font-black">
+                                        <td class="py-2 px-3 font-mono">TỔNG 15N</td>
+                                        <td class="py-2 px-2 text-right font-mono">${hr.report15Years.totalDays}</td>
+                                        <td class="py-2 px-2 text-right font-mono text-rose-300">Max ${hr.report15Years.summary15Y.super20.maxLossStreak}N</td>
+                                        <td class="py-2 px-2 text-right font-mono text-amber-300">${fmtM(hr.report15Years.summary15Y.super20.profitM)}</td>
+                                        <td class="py-2 px-2 text-right font-mono text-rose-300">Max ${hr.report15Years.summary15Y.govPrune20.maxLossStreak}N</td>
+                                        <td class="py-2 px-2 text-right font-mono text-amber-300">${fmtM(hr.report15Years.summary15Y.govPrune20.profitM)}</td>
+                                        <td class="py-2 px-2 text-right font-mono text-rose-300">Max ${hr.report15Years.summary15Y.loBayes15.maxLossStreak}N</td>
+                                        <td class="py-2 px-3 text-right font-mono text-amber-300">${fmtM(hr.report15Years.summary15Y.loBayes15.profitM)}</td>
+                                    </tr>
+                                ` : ''}
                             </tbody>
                         </table>
                     </div>
@@ -520,37 +536,56 @@
             return true;
         });
 
-        // Tính lũy kế RIÊNG theo đúng khoảng thời gian được chọn [fromDate → toDate] theo thứ tự thời gian tăng dần
+        // Tính lũy kế & chuỗi thua dài nhất RIÊNG theo đúng khoảng thời gian được chọn [fromDate → toDate] theo thứ tự thời gian tăng dần
         const asc = [...filteredRange].sort((a, b) => a.date.localeCompare(b.date));
-        let cumSuperM = 0, stakeSuperM = 0, superHits = 0, superDays = 0;
-        let cumGovPruneM = 0, stakeGovPruneM = 0, govHits = 0, govDays = 0;
-        let cumLo15M = 0, stakeLo15M = 0, lo15TotalHits = 0, lo15Wins = 0, lo15Days = 0;
-        let excl15Ok = 0;
+        let cumSuperM = 0, stakeSuperM = 0, superHits = 0, superDays = 0, curLossSuper = 0, maxLossSuper = 0;
+        let cumGovPruneM = 0, stakeGovPruneM = 0, govHits = 0, govDays = 0, curLossGov = 0, maxLossGov = 0;
+        let cumLo15M = 0, stakeLo15M = 0, lo15TotalHits = 0, lo15Wins = 0, lo15Days = 0, curLossLo15 = 0, maxLossLo15 = 0;
+        let excl15Ok = 0, curExcl15Fail = 0, maxExcl15Fail = 0;
         const cumByDate = {};
 
         for (const r of asc) {
-            if (r.excl15Safe) excl15Ok++;
+            if (r.excl15Safe) {
+                excl15Ok++;
+                curExcl15Fail = 0;
+            } else {
+                curExcl15Fail++;
+                if (curExcl15Fail > maxExcl15Fail) maxExcl15Fail = curExcl15Fail;
+            }
             if (r.superFusion && r.superFusion.played !== false) {
                 const sfStake = r.superFusion.stakeM ?? Math.round((r.superFusion.stakeK || 0) / 100) / 10;
+                const sfProf = Number(r.superFusion.profitM || 0);
                 stakeSuperM += sfStake;
-                cumSuperM += Number(r.superFusion.profitM || 0);
+                cumSuperM += sfProf;
                 superDays++;
                 if (r.superFusion.isHit) superHits++;
+                if (sfProf > 0) curLossSuper = 0;
+                else { curLossSuper++; if (curLossSuper > maxLossSuper) maxLossSuper = curLossSuper; }
             }
             if (r.govPruneBayes20 && r.govPruneBayes20.played !== false) {
                 const gpStake = r.govPruneBayes20.stakeM ?? Math.round((r.govPruneBayes20.stakeK || 0) / 100) / 10;
+                const gpProf = Number(r.govPruneBayes20.profitM || 0);
                 stakeGovPruneM += gpStake;
-                cumGovPruneM += Number(r.govPruneBayes20.profitM || 0);
+                cumGovPruneM += gpProf;
                 govDays++;
                 if (r.govPruneBayes20.isHit) govHits++;
+                if (gpProf > 0) curLossGov = 0;
+                else { curLossGov++; if (curLossGov > maxLossGov) maxLossGov = curLossGov; }
             }
             if (r.loBayes15 && r.loBayes15.played !== false) {
                 const loStake = r.loBayes15.stakeM ?? Math.round((r.loBayes15.stakeK || 0) / 100) / 10;
+                const loProf = Number(r.loBayes15.profitM || 0);
                 stakeLo15M += loStake;
-                cumLo15M += Number(r.loBayes15.profitM || 0);
+                cumLo15M += loProf;
                 lo15TotalHits += Number(r.loBayes15.hits || 0);
                 lo15Days++;
-                if (r.loBayes15.isWin || Number(r.loBayes15.profitM || 0) > 0) lo15Wins++;
+                if (r.loBayes15.isWin || loProf > 0) {
+                    lo15Wins++;
+                    curLossLo15 = 0;
+                } else {
+                    curLossLo15++;
+                    if (curLossLo15 > maxLossLo15) maxLossLo15 = curLossLo15;
+                }
             }
             cumByDate[r.date] = {
                 cumSuperM: Math.round(cumSuperM * 10) / 10,
@@ -604,27 +639,30 @@
                     </div>
                 </div>
 
-                <!-- 4 KPI LŨY KẾ RIÊNG THEO KHOẢNG THỜI GIAN ĐƯỢC CHỌN -->
+                <!-- 4 KPI LŨY KẾ & CHUỖI THUA DÀI NHẤT RIÊNG THEO KHOẢNG THỜI GIAN ĐƯỢC CHỌN -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                         <div class="text-[10px] font-bold uppercase text-slate-500">Kỳ · Loại Đúng Top 15 (${state.fromDate} → ${state.toDate})</div>
                         <div class="font-mono text-base font-black text-emerald-700">${excl15Ok}/${desc.length} (${desc.length ? ((excl15Ok / desc.length) * 100).toFixed(1) : 0}%)</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5">Toàn bộ lũy kế tính lại từ đầu khoảng chọn</div>
+                        <div class="text-[10px] text-rose-700 font-mono font-bold mt-0.5">Chuỗi lọt dài nhất: ${maxExcl15Fail}N${curExcl15Fail > 0 ? ` (đang ${curExcl15Fail}N)` : ''}</div>
                     </div>
                     <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2.5">
                         <div class="text-[10px] font-bold uppercase text-indigo-700">🏆 LK Siêu Dàn 20s (3X3+7X2+10X1)</div>
                         <div class="font-mono text-base font-black ${cumSuperM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumSuperM)} <span class="text-xs">(${Number(roiSuper) >= 0 ? '+' : ''}${roiSuper}%)</span></div>
                         <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeSuperM).toLocaleString('vi-VN')}M · Nổ: ${superHits}/${superDays} kỳ</div>
+                        <div class="text-[10px] text-rose-700 font-mono font-bold mt-0.5">Chuỗi thua dài nhất: ${maxLossSuper}N${curLossSuper > 0 ? ` (đang ${curLossSuper}N)` : ''}</div>
                     </div>
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2.5">
                         <div class="text-[10px] font-bold uppercase text-emerald-800">🔥 LK Gov Cắt X1 (Bayes20)</div>
                         <div class="font-mono text-base font-black ${cumGovPruneM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumGovPruneM)} <span class="text-xs">(${Number(roiGov) >= 0 ? '+' : ''}${roiGov}%)</span></div>
                         <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeGovPruneM).toLocaleString('vi-VN')}M · Nổ: ${govHits}/${govDays} kỳ</div>
+                        <div class="text-[10px] text-rose-700 font-mono font-bold mt-0.5">Chuỗi thua dài nhất: ${maxLossGov}N${curLossGov > 0 ? ` (đang ${curLossGov}N)` : ''}</div>
                     </div>
                     <div class="rounded-xl border border-purple-200 bg-purple-50/50 px-3 py-2.5">
                         <div class="text-[10px] font-bold uppercase text-purple-800">🎲 LK Lô 15s Top 15 Bayes v2 (2.2M/số)</div>
                         <div class="font-mono text-base font-black ${cumLo15M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumLo15M)} <span class="text-xs">(${Number(roiLo15) >= 0 ? '+' : ''}${roiLo15}%)</span></div>
                         <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeLo15M).toLocaleString('vi-VN')}M · ${lo15TotalHits} nháy (${avgLo15Hits}n/N) · Lãi ${lo15Wins}/${lo15Days}k</div>
+                        <div class="text-[10px] text-rose-700 font-mono font-bold mt-0.5">Chuỗi thua dài nhất: ${maxLossLo15}N${curLossLo15 > 0 ? ` (đang ${curLossLo15}N)` : ''}</div>
                     </div>
                 </div>
 
