@@ -25,6 +25,7 @@
         catalogSearch: '',
         activeTab: 'fusion', // 'fusion' | 'ongoing' | 'research' | 'catalog' | 'ledger'
         expandAll: false,
+        showAllLedgerRows: false,
         expandedDates: new Set()
     };
 
@@ -93,6 +94,7 @@
         const fusion = sig.bestMethodsFusion || {};
         const sf = fusion.superFusionTiered || {};
         const gp = fusion.govPruneX1Bayes20 || {};
+        const lo15 = fusion.loBayes15 || { numbers: sig.exclBayes15 || [], stakeM: 33, unitM: 2.2 };
         const core = fusion.coreIntersect5Ai || [];
         const excl15Acc26 = (hr.exclusionAccuracy2026 || []).find(x => x.key === 'bayes_15');
         const tierSAcc26 = (hr.exclusionAccuracy2026 || []).find(x => x.key === 'tierS_dyn');
@@ -104,9 +106,10 @@
         const fusionTableRows = [
             ['deSuperFusionTiered', '🏆 Siêu Dàn Đề Hội Tụ 20s (3 X3 + 7 X2 + 10 X1 · Lọc Linear v2)', true],
             ['deGovPruneX1Bayes20', '🔥 Đề Dynamic Governor + Cắt Lót X1 (Top 20 Bayesian v2)', true],
+            ['loBayes15', '🎲 Lô Phẳng 15s Top 15 Loại Bayesian v2 (2.2M/con · 33M/ngày)', true],
             ['deGovPruneTierS', '🛡️ Đề Dynamic Governor + Lọc Cấm Địa Tier-S (Kỷ Lục 20N)', false],
             ['deGovBase', '📌 Đề Dynamic Governor Gốc (Chưa lọc Tuyến Tính)', false],
-            ['deUnionPruneX1Bayes15', '💎 Đề Đồng Thuận Union + Cắt Lót X1 (Top 15 Bayesian v2)', true],
+            ['deUnionPruneX1Bayes15', '💎 Đề Đồng Thuận Union + Cắt Lót X1 (Top 15 Bayesian v2)', false],
             ['deUnionBase', '📌 Đề Đồng Thuận Union Gốc', false]
         ];
 
@@ -152,8 +155,8 @@
                     </div>
                 </div>
 
-                <!-- KHỐI 2: DÀN ĐỀ TUYỂN CHỌN KẾT HỢP BEST METHODS + LINEAR v2 -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- KHỐI 2: DÀN ĐỀ & LÔ TUYỂN CHỌN KẾT HỢP BEST METHODS + LINEAR v2 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div class="rounded-2xl border-2 border-indigo-300 bg-gradient-to-br from-indigo-50/70 via-white to-white p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -199,6 +202,25 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50/60 via-white to-white p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-black text-purple-950">${esc(lo15.label || '🎲 Lô Phẳng 15s Top 15 Loại Bayesian v2')}</div>
+                                <div class="text-[11px] text-slate-600 mt-0.5">Đánh phẳng <strong>2.2M/1 số</strong> (${(lo15.numbers || []).length} số = <strong>${lo15.stakeM || 33}M</strong>) · Mỗi nháy 27 giải ăn <strong>8M</strong> (≥5 nháy có lãi)</div>
+                            </div>
+                            <button type="button" id="btnCopyLoBayes15" class="shrink-0 rounded-xl bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 text-xs font-black shadow-xs">Copy 15s Lô</button>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <div>
+                                <span class="font-black text-purple-800">15 Số Lô Phẳng (Strict PIT D-1):</span>
+                                <div class="mt-1.5 flex flex-wrap gap-1.5">${(lo15.numbers || []).map(n => chip(n, 'bg-purple-100 text-purple-950 border-purple-300')).join('')}</div>
+                            </div>
+                            <div class="pt-1.5 border-t border-purple-100 text-[11px] text-slate-600">
+                                2026: <strong>${fStats.loBayes15?.totalHits ?? '--'} nháy</strong> (${fStats.loBayes15?.avgHits ?? '--'}n/N) · Lũy kế: <strong class="font-mono ${(fStats.loBayes15?.profitM || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(fStats.loBayes15?.profitM || 0)} (${fStats.loBayes15?.roi ?? 0}%)</strong>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- KHỐI 3: BẢNG KIỂM CHỨNG STRICT-PIT KẾT HỢP BEST METHODS -->
@@ -218,7 +240,7 @@
                                 <tr>
                                     <th class="py-2.5 px-3">Chiến lược kết hợp</th>
                                     <th class="py-2.5 px-2 text-right">Kỳ</th>
-                                    <th class="py-2.5 px-2 text-right">Trúng (LB95)</th>
+                                    <th class="py-2.5 px-2 text-right">Có Lãi (LB95)</th>
                                     <th class="py-2.5 px-2 text-right">TB Vốn/N</th>
                                     <th class="py-2.5 px-2 text-right">Lãi Ròng</th>
                                     <th class="py-2.5 px-2 text-right">ROI</th>
@@ -244,6 +266,47 @@
                         </table>
                     </div>
                 </div>
+
+                ${hr.report15Years ? `
+                <!-- KHỐI 4: BÁO CÁO STRICT PIT 15 NĂM (2012–2026) -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-black uppercase tracking-wider text-slate-700">
+                            📊 Kiểm Chứng Strict-PIT 15 Năm (${esc(hr.report15Years.startDate)} → ${esc(hr.report15Years.endDate)} · ${hr.report15Years.totalDays.toLocaleString('vi-VN')} Kỳ · Thuần Dữ Liệu Thô D-1)
+                        </h4>
+                        <span class="text-[11px] font-mono text-slate-500">File: ${esc(hr.report15Years.reportFile)}</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="min-w-full text-xs text-left bg-white">
+                            <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2 px-3">Năm</th>
+                                    <th class="py-2 px-2 text-right">Kỳ</th>
+                                    <th class="py-2 px-2 text-right">🏆 20s Năm</th>
+                                    <th class="py-2 px-2 text-right">🏆 LK 20s</th>
+                                    <th class="py-2 px-2 text-right">🔥 Gov Năm</th>
+                                    <th class="py-2 px-2 text-right">🔥 LK Gov</th>
+                                    <th class="py-2 px-2 text-right">🎲 Lô 15s (Nháy · Năm)</th>
+                                    <th class="py-2 px-3 text-right">🎲 LK Lô 15s</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${(hr.report15Years.byYear || []).map(y => `
+                                    <tr class="hover:bg-slate-50 ${y.year === '2026' ? 'bg-indigo-50/30 font-bold' : ''}">
+                                        <td class="py-1.5 px-3 font-mono font-black text-slate-900">${esc(y.year)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono text-slate-600">${y.loBayes15.days}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.super20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.super20.profitM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono font-bold ${y.super20.cumM >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${fmtM(y.super20.cumM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.govPrune20.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">${fmtM(y.govPrune20.profitM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono font-bold ${y.govPrune20.cumM >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(y.govPrune20.cumM)}</td>
+                                        <td class="py-1.5 px-2 text-right font-mono ${y.loBayes15.profitM >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}"><span class="text-[10px] text-slate-400">${y.loBayes15.avgHits}n · </span>${fmtM(y.loBayes15.profitM)}</td>
+                                        <td class="py-1.5 px-3 text-right font-mono font-bold ${y.loBayes15.cumM >= 0 ? 'text-purple-700' : 'text-rose-700'}">${fmtM(y.loBayes15.cumM)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>` : ''}
             </div>
         `;
     }
@@ -445,7 +508,7 @@
     function renderLedgerTab(rep) {
         const all = rep.settledLedger || [];
         const dates = all.map(r => r.date).sort();
-        const minDate = dates[0] || '2026-01-01';
+        const minDate = dates[0] || '2025-01-01';
         const maxDate = dates[dates.length - 1] || '2026-12-31';
         if (!state.toDate) state.toDate = maxDate;
         if (!state.fromDate) state.fromDate = dates.find(d => d >= '2026-08-28') || dates.find(d => d >= '2026-01-01') || minDate;
@@ -457,31 +520,58 @@
             return true;
         });
 
+        // Tính lũy kế RIÊNG theo đúng khoảng thời gian được chọn [fromDate → toDate] theo thứ tự thời gian tăng dần
         const asc = [...filteredRange].sort((a, b) => a.date.localeCompare(b.date));
-        let cumSuperM = 0, cumGovPruneM = 0, excl15Ok = 0, superHits = 0, superDays = 0;
+        let cumSuperM = 0, stakeSuperM = 0, superHits = 0, superDays = 0;
+        let cumGovPruneM = 0, stakeGovPruneM = 0, govHits = 0, govDays = 0;
+        let cumLo15M = 0, stakeLo15M = 0, lo15TotalHits = 0, lo15Wins = 0, lo15Days = 0;
+        let excl15Ok = 0;
         const cumByDate = {};
+
         for (const r of asc) {
             if (r.excl15Safe) excl15Ok++;
-            if (r.superFusion) {
+            if (r.superFusion && r.superFusion.played !== false) {
+                const sfStake = r.superFusion.stakeM ?? Math.round((r.superFusion.stakeK || 0) / 100) / 10;
+                stakeSuperM += sfStake;
                 cumSuperM += Number(r.superFusion.profitM || 0);
                 superDays++;
                 if (r.superFusion.isHit) superHits++;
             }
-            if (r.govPruneBayes20) {
+            if (r.govPruneBayes20 && r.govPruneBayes20.played !== false) {
+                const gpStake = r.govPruneBayes20.stakeM ?? Math.round((r.govPruneBayes20.stakeK || 0) / 100) / 10;
+                stakeGovPruneM += gpStake;
                 cumGovPruneM += Number(r.govPruneBayes20.profitM || 0);
+                govDays++;
+                if (r.govPruneBayes20.isHit) govHits++;
+            }
+            if (r.loBayes15 && r.loBayes15.played !== false) {
+                const loStake = r.loBayes15.stakeM ?? Math.round((r.loBayes15.stakeK || 0) / 100) / 10;
+                stakeLo15M += loStake;
+                cumLo15M += Number(r.loBayes15.profitM || 0);
+                lo15TotalHits += Number(r.loBayes15.hits || 0);
+                lo15Days++;
+                if (r.loBayes15.isWin || Number(r.loBayes15.profitM || 0) > 0) lo15Wins++;
             }
             cumByDate[r.date] = {
                 cumSuperM: Math.round(cumSuperM * 10) / 10,
-                cumGovPruneM: Math.round(cumGovPruneM * 10) / 10
+                cumGovPruneM: Math.round(cumGovPruneM * 10) / 10,
+                cumLo15M: Math.round(cumLo15M * 10) / 10
             };
         }
+
+        const roiSuper = stakeSuperM > 0 ? ((cumSuperM / stakeSuperM) * 100).toFixed(1) : '0.0';
+        const roiGov = stakeGovPruneM > 0 ? ((cumGovPruneM / stakeGovPruneM) * 100).toFixed(1) : '0.0';
+        const roiLo15 = stakeLo15M > 0 ? ((cumLo15M / stakeLo15M) * 100).toFixed(1) : '0.0';
+        const avgLo15Hits = lo15Days > 0 ? (lo15TotalHits / lo15Days).toFixed(2) : '0.00';
+
         const desc = [...asc].reverse();
+        const visibleDesc = state.showAllLedgerRows ? desc : desc.slice(0, 120);
 
         return `
             <div class="p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2.5 text-xs">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-extrabold text-indigo-900">Khoảng ngày đối soát:</span>
+                        <span class="font-extrabold text-indigo-900">Khoảng ngày đối soát (Strict PIT D-1):</span>
                         <label class="flex items-center gap-1 font-bold text-slate-600">Từ
                             <input type="date" id="blsFromDate" min="${minDate}" max="${maxDate}" value="${state.fromDate}"
                                 class="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800">
@@ -514,68 +604,150 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Kỳ · Loại Đúng Top 15</div>
+                <!-- 4 KPI LŨY KẾ RIÊNG THEO KHOẢNG THỜI GIAN ĐƯỢC CHỌN -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Kỳ · Loại Đúng Top 15 (${state.fromDate} → ${state.toDate})</div>
                         <div class="font-mono text-base font-black text-emerald-700">${excl15Ok}/${desc.length} (${desc.length ? ((excl15Ok / desc.length) * 100).toFixed(1) : 0}%)</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Toàn bộ lũy kế tính lại từ đầu khoảng chọn</div>
                     </div>
-                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-indigo-700">🏆 LK Siêu Dàn 20s</div>
-                        <div class="font-mono text-base font-black ${cumSuperM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumSuperM)} (${superHits}/${superDays} nổ)</div>
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2.5">
+                        <div class="text-[10px] font-bold uppercase text-indigo-700">🏆 LK Siêu Dàn 20s (3X3+7X2+10X1)</div>
+                        <div class="font-mono text-base font-black ${cumSuperM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumSuperM)} <span class="text-xs">(${Number(roiSuper) >= 0 ? '+' : ''}${roiSuper}%)</span></div>
+                        <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeSuperM).toLocaleString('vi-VN')}M · Nổ: ${superHits}/${superDays} kỳ</div>
                     </div>
-                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2">
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2.5">
                         <div class="text-[10px] font-bold uppercase text-emerald-800">🔥 LK Gov Cắt X1 (Bayes20)</div>
-                        <div class="font-mono text-base font-black ${cumGovPruneM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumGovPruneM)}</div>
+                        <div class="font-mono text-base font-black ${cumGovPruneM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumGovPruneM)} <span class="text-xs">(${Number(roiGov) >= 0 ? '+' : ''}${roiGov}%)</span></div>
+                        <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeGovPruneM).toLocaleString('vi-VN')}M · Nổ: ${govHits}/${govDays} kỳ</div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] font-bold uppercase text-slate-500">Khoảng ngày đang xem</div>
-                        <div class="font-mono text-xs font-black text-slate-800 mt-1">${state.fromDate} → ${state.toDate}</div>
+                    <div class="rounded-xl border border-purple-200 bg-purple-50/50 px-3 py-2.5">
+                        <div class="text-[10px] font-bold uppercase text-purple-800">🎲 LK Lô 15s Top 15 Bayes v2 (2.2M/số)</div>
+                        <div class="font-mono text-base font-black ${cumLo15M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(cumLo15M)} <span class="text-xs">(${Number(roiLo15) >= 0 ? '+' : ''}${roiLo15}%)</span></div>
+                        <div class="text-[10px] text-slate-600 font-mono mt-0.5">Vốn: ${Math.round(stakeLo15M).toLocaleString('vi-VN')}M · ${lo15TotalHits} nháy (${avgLo15Hits}n/N) · Lãi ${lo15Wins}/${lo15Days}k</div>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto max-h-[460px] rounded-2xl border border-slate-200">
-                    <table class="min-w-full text-xs text-left">
-                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 sticky top-0 border-b border-slate-200">
+                <div class="overflow-x-auto max-h-[540px] rounded-2xl border border-slate-200">
+                    <table class="min-w-[1040px] w-full text-xs text-left">
+                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 sticky top-0 z-10 border-b border-slate-200">
                             <tr>
                                 <th class="py-2.5 px-3">Ngày</th>
                                 <th class="py-2.5 px-2 text-center">GĐB</th>
                                 <th class="py-2.5 px-2">Tín Hiệu v2</th>
                                 <th class="py-2.5 px-2 text-center">Loại 15s</th>
-                                <th class="py-2.5 px-2 text-center">🏆 Siêu Dàn 20s</th>
-                                <th class="py-2.5 px-2 text-center">🔥 Gov Cắt X1</th>
-                                <th class="py-2.5 px-3 text-right">LK Siêu Dàn 20s</th>
+                                <th class="py-2.5 px-2 text-right">🏆 20s (Vốn / Lãi)</th>
+                                <th class="py-2.5 px-2 text-right bg-indigo-50/60 text-indigo-800">🏆 LK 20s</th>
+                                <th class="py-2.5 px-2 text-right">🔥 Gov (Vốn / Lãi)</th>
+                                <th class="py-2.5 px-2 text-right bg-emerald-50/60 text-emerald-800">🔥 LK Gov</th>
+                                <th class="py-2.5 px-2 text-right">🎲 Lô 15s (Nháy · Lãi)</th>
+                                <th class="py-2.5 px-3 text-right bg-purple-50/60 text-purple-800">🎲 LK Lô 15s</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
-                            ${desc.slice(0, 120).map(r => {
+                            ${visibleDesc.map(r => {
                                 const st = TIER_STYLES[r.tier] || TIER_STYLES.INSUFFICIENT;
-                                const dyn = cumByDate[r.date] || { cumSuperM: 0, cumGovPruneM: 0 };
+                                const dyn = cumByDate[r.date] || { cumSuperM: 0, cumGovPruneM: 0, cumLo15M: 0 };
                                 const isExp = state.expandAll || state.expandedDates.has(r.date);
                                 const sf = r.superFusion;
                                 const gp = r.govPruneBayes20;
+                                const lo = r.loBayes15;
+                                const sfStakeM = sf ? (sf.stakeM ?? Math.round((sf.stakeK || 0) / 100) / 10) : 0;
+                                const gpStakeM = gp ? (gp.stakeM ?? Math.round((gp.stakeK || 0) / 100) / 10) : 0;
+                                const loStakeM = lo ? (lo.stakeM ?? Math.round((lo.stakeK || 0) / 100) / 10) : 0;
+                                const loPayoutM = lo ? (lo.payoutM ?? Math.round((lo.payoutK || 0) / 100) / 10) : 0;
 
-                                const renderChips = (arr = [], isExclude = false) => arr.map(n => {
+                                const renderDeChips = (arr = [], baseCls = 'bg-slate-100 text-slate-700 border-slate-200') => arr.map(n => {
                                     const isAct = n === r.actualSpecial;
                                     const cls = isAct
-                                        ? (isExclude ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-emerald-600 text-white border-emerald-700 font-black')
-                                        : (isExclude ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+                                        ? 'bg-emerald-600 text-white border-emerald-700 font-black ring-2 ring-emerald-300 shadow-xs'
+                                        : baseCls;
+                                    return `<span class="inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] ${cls}">${esc(n)}${isAct ? ' ✓' : ''}</span>`;
+                                }).join(' ');
+
+                                const renderExclChips = (arr = []) => arr.map(n => {
+                                    const isAct = n === r.actualSpecial;
+                                    const cls = isAct
+                                        ? 'bg-rose-600 text-white border-rose-700 font-black'
+                                        : 'bg-rose-50 text-rose-700 border-rose-200';
                                     return `<span class="inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] ${cls}">${esc(n)}</span>`;
                                 }).join(' ');
 
+                                const renderLo15Chips = (loObj) => {
+                                    const nums = loObj?.numbers || r.exclude15 || [];
+                                    const hitCounts = loObj?.hitCounts || {};
+                                    return nums.map(n => {
+                                        const c = hitCounts[n] || 0;
+                                        if (c > 0) {
+                                            return `<span class="inline-flex items-center gap-0.5 rounded border border-emerald-700 bg-emerald-600 px-1.5 py-0.5 font-mono text-[10px] font-black text-white ring-2 ring-emerald-300 shadow-xs">${esc(n)}<span class="rounded bg-amber-300 px-1 text-[9px] font-black text-slate-950">×${c}</span></span>`;
+                                        }
+                                        return `<span class="inline-flex rounded border border-purple-200 bg-purple-50/70 px-1.5 py-0.5 font-mono text-[10px] text-purple-900">${esc(n)}</span>`;
+                                    }).join(' ');
+                                };
+
+                                const loHitSet = new Set(lo?.hitNumbers || []);
                                 const detailRow = isExp ? `
-                                    <tr class="bg-slate-50/90 border-b border-slate-200">
-                                        <td colspan="7" class="p-3 space-y-2 text-[11px]">
-                                            ${sf ? `<div><strong class="text-indigo-900">🏆 Siêu Dàn 20s (${fmtM(sf.profitM)}):</strong>
-                                                <span class="ml-1 font-mono text-rose-700 font-bold">X3: [${(sf.x3 || []).join(', ')}]</span> ·
-                                                <span class="font-mono text-amber-800 font-bold">X2: [${(sf.x2 || []).join(', ')}]</span> ·
-                                                <span class="font-mono text-indigo-700">X1: [${(sf.x1 || []).join(', ')}]</span>
-                                            </div>` : ''}
-                                            ${gp ? `<div><strong class="text-emerald-900">🔥 Gov Cắt X1 Bayes20 (${fmtM(gp.profitM)}):</strong>
-                                                <span class="flex flex-wrap gap-1 mt-1">${renderChips(gp.all || [], false)}</span>
-                                                <span class="text-[10px] text-rose-600 block mt-0.5">Cắt lót X1: ${(gp.removed || []).join(', ') || 'Không'}</span>
-                                            </div>` : ''}
-                                            <div><strong class="text-rose-800">🛡️ Top 15 Loại Bayesian v2 (${r.excl15Safe ? 'LOẠI ĐÚNG ✓' : 'BỊ LỌT ✗'}):</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.exclude15 || [], true)}</span></div>
-                                            ${(r.excludeTierS || []).length ? `<div><strong class="text-rose-900">🚫 Cấm Địa Tier-S:</strong> <span class="flex flex-wrap gap-1 mt-1">${renderChips(r.excludeTierS, true)}</span></div>` : ''}
+                                    <tr class="bg-slate-50/95 border-b border-slate-200">
+                                        <td colspan="10" class="p-3.5 text-[11px]">
+                                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                                                <!-- CHI TIẾT SIÊU DÀN 20S -->
+                                                <div class="rounded-xl border border-indigo-200 bg-white p-2.5 space-y-1.5">
+                                                    <div class="flex items-center justify-between gap-1 font-black text-indigo-950">
+                                                        <span>🏆 Siêu Dàn 20s</span>
+                                                        <span class="font-mono ${sf && sf.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${sf ? `Vốn ${sfStakeM}M · ${fmtM(sf.profitM)} · LK ${fmtM(dyn.cumSuperM)}` : 'Chưa có dữ liệu 2025'}</span>
+                                                    </div>
+                                                    ${sf ? `
+                                                        <div class="space-y-1">
+                                                            <div><span class="font-bold text-rose-700">X3:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(sf.x3 || [], 'bg-rose-50 text-rose-800 border-rose-200 font-bold')}</span></div>
+                                                            <div><span class="font-bold text-amber-800">X2:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(sf.x2 || [], 'bg-amber-50 text-amber-900 border-amber-200 font-bold')}</span></div>
+                                                            <div><span class="font-bold text-indigo-700">X1:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(sf.x1 || [], 'bg-indigo-50 text-indigo-800 border-indigo-200')}</span></div>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+
+                                                <!-- CHI TIẾT GOV CẮT X1 BAYES20 -->
+                                                <div class="rounded-xl border border-emerald-200 bg-white p-2.5 space-y-1.5">
+                                                    <div class="flex items-center justify-between gap-1 font-black text-emerald-950">
+                                                        <span>🔥 Gov Cắt X1 Bayes20</span>
+                                                        <span class="font-mono ${gp && gp.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${gp ? `Vốn ${gpStakeM}M · ${fmtM(gp.profitM)} · LK ${fmtM(dyn.cumGovPruneM)}` : 'Chưa có dữ liệu 2025'}</span>
+                                                    </div>
+                                                    ${gp ? `
+                                                        <div class="space-y-1">
+                                                            ${(gp.x3 || []).length ? `<div><span class="font-bold text-rose-700">X3:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(gp.x3, 'bg-rose-50 text-rose-800 border-rose-200 font-bold')}</span></div>` : ''}
+                                                            ${(gp.x2 || []).length ? `<div><span class="font-bold text-amber-800">X2:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(gp.x2, 'bg-amber-50 text-amber-900 border-amber-200 font-bold')}</span></div>` : ''}
+                                                            <div><span class="font-bold text-emerald-700">X1:</span> <span class="inline-flex flex-wrap gap-1">${renderDeChips(gp.x1 || [], 'bg-emerald-50 text-emerald-900 border-emerald-200')}</span></div>
+                                                            <div class="text-[10px] text-rose-600 pt-0.5 border-t border-slate-100">Đã cắt lót X1: <span class="font-mono font-bold">${(gp.removed || []).join(', ') || 'Không'}</span></div>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+
+                                                <!-- CHI TIẾT ĐÁNH 15 SỐ LÔ TOP 15 BAYES v2 -->
+                                                <div class="rounded-xl border border-purple-200 bg-white p-2.5 space-y-1.5">
+                                                    <div class="flex items-center justify-between gap-1 font-black text-purple-950">
+                                                        <span>🎲 Lô 15s Top 15 Bayes v2 (2.2M/số)</span>
+                                                        <span class="font-mono ${lo && lo.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${lo ? `${lo.hits} nháy · ${fmtM(lo.profitM)}` : '—'}</span>
+                                                    </div>
+                                                    ${lo ? `
+                                                        <div class="text-[10px] font-mono text-slate-600">
+                                                            Vốn: <b>${loStakeM}M</b> · Ăn: <b class="text-emerald-700">${loPayoutM}M</b> · Thắng/Thua: <b class="${lo.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(lo.profitM)}</b> · Lũy kế: <b class="${dyn.cumLo15M >= 0 ? 'text-purple-800' : 'text-rose-600'}">${fmtM(dyn.cumLo15M)}</b>
+                                                        </div>
+                                                        <div class="flex flex-wrap gap-1 pt-0.5">${renderLo15Chips(lo)}</div>
+                                                    ` : ''}
+                                                    <div class="pt-1 border-t border-slate-100 text-[10px] text-slate-600">
+                                                        <span class="font-bold text-rose-800">Loại Đề 15s (${r.excl15Safe ? 'ĐÚNG ✓' : 'LỌT ✗'}):</span>
+                                                        ${(r.excludeTierS || []).length ? `<span class="ml-1">Cấm Địa Tier-S: <b class="font-mono text-rose-700">${r.excludeTierS.join(', ')}</b></span>` : 'Không có Tier-S'}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            ${(r.prizes27 || []).length ? `
+                                                <div class="mt-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+                                                    <span class="font-black text-slate-700 mr-1.5">📋 27 Giải XSMB (${esc(r.date)}):</span>
+                                                    <span class="inline-flex flex-wrap gap-1 font-mono text-[10px]">
+                                                        ${r.prizes27.map((n, i) => `<span class="rounded border px-1.5 py-0.2 ${i === 0 ? 'bg-slate-900 text-amber-300 border-slate-900 font-black' : (loHitSet.has(n) ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-black' : 'bg-slate-50 text-slate-600 border-slate-200')}">${esc(n)}</span>`).join('')}
+                                                    </span>
+                                                </div>
+                                            ` : ''}
                                         </td>
                                     </tr>
                                 ` : '';
@@ -590,20 +762,38 @@
                                         <td class="py-2 px-2 text-center whitespace-nowrap">
                                             <span class="rounded px-1.5 py-0.5 text-[10px] font-black ${r.excl15Safe ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${r.excl15Safe ? 'ĐÚNG ✓' : 'LỌT ✗'}</span>
                                         </td>
-                                        <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${sf ? (sf.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">
-                                            ${sf ? `${sf.hitTier ? `${sf.hitTier} ` : ''}${fmtM(sf.profitM)}` : '—'}
+                                        <td class="py-2 px-2 text-right font-mono whitespace-nowrap ${sf ? (sf.profitM >= 0 ? 'text-emerald-700 font-black' : 'text-rose-600 font-bold') : 'text-slate-400'}">
+                                            ${sf ? `<span class="text-[10px] text-slate-400 font-normal">${sfStakeM}M · </span>${sf.hitTier ? `<span class="rounded bg-emerald-100 px-1 text-[9px] text-emerald-800 mr-0.5">${sf.hitTier}</span>` : ''}${fmtM(sf.profitM)}` : '—'}
                                         </td>
-                                        <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${gp ? (gp.profitM >= 0 ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">
-                                            ${gp ? `${gp.hitTier ? `${gp.hitTier} ` : ''}${fmtM(gp.profitM)}` : '—'}
+                                        <td class="py-2 px-2 text-right font-mono font-black whitespace-nowrap bg-indigo-50/30 ${dyn.cumSuperM >= 0 ? 'text-indigo-700' : 'text-rose-600'}">
+                                            ${sf ? fmtM(dyn.cumSuperM) : '—'}
                                         </td>
-                                        <td class="py-2 px-3 text-right font-mono font-black ${dyn.cumSuperM >= 0 ? 'text-indigo-700' : 'text-rose-600'}">${fmtM(dyn.cumSuperM)}</td>
+                                        <td class="py-2 px-2 text-right font-mono whitespace-nowrap ${gp ? (gp.profitM >= 0 ? 'text-emerald-700 font-black' : 'text-rose-600 font-bold') : 'text-slate-400'}">
+                                            ${gp ? `<span class="text-[10px] text-slate-400 font-normal">${gpStakeM}M · </span>${gp.hitTier ? `<span class="rounded bg-emerald-100 px-1 text-[9px] text-emerald-800 mr-0.5">${gp.hitTier}</span>` : ''}${fmtM(gp.profitM)}` : '—'}
+                                        </td>
+                                        <td class="py-2 px-2 text-right font-mono font-black whitespace-nowrap bg-emerald-50/30 ${dyn.cumGovPruneM >= 0 ? 'text-emerald-700' : 'text-rose-600'}">
+                                            ${gp ? fmtM(dyn.cumGovPruneM) : '—'}
+                                        </td>
+                                        <td class="py-2 px-2 text-right font-mono whitespace-nowrap ${lo ? (lo.profitM >= 0 ? 'text-emerald-700 font-black' : 'text-rose-600 font-bold') : 'text-slate-400'}">
+                                            ${lo ? `<span class="rounded ${lo.hits >= 5 ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'} px-1 text-[10px] font-black mr-1">${lo.hits}n</span>${fmtM(lo.profitM)}` : '—'}
+                                        </td>
+                                        <td class="py-2 px-3 text-right font-mono font-black whitespace-nowrap bg-purple-50/30 ${dyn.cumLo15M >= 0 ? 'text-purple-800' : 'text-rose-600'}">
+                                            ${lo ? fmtM(dyn.cumLo15M) : '—'}
+                                        </td>
                                     </tr>
                                     ${detailRow}
                                 `;
-                            }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Không có dữ liệu trong khoảng ngày này.</td></tr>'}
+                            }).join('') || '<tr><td colspan="10" class="p-6 text-center text-slate-400">Không có dữ liệu trong khoảng ngày này.</td></tr>'}
                         </tbody>
                     </table>
                 </div>
+                ${desc.length > 120 ? `
+                    <div class="text-center">
+                        <button type="button" id="btnBlsShowAllRows" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 text-xs font-bold text-slate-700">
+                            ${state.showAllLedgerRows ? 'Thu gọn còn 120 kỳ mới nhất' : `Xem toàn bộ ${desc.length} kỳ trong khoảng đã chọn`}
+                        </button>
+                    </div>
+                ` : ''}
             </div>
         `;
     }
@@ -630,6 +820,12 @@
             const gp = state.report?.todaySignal?.bestMethodsFusion?.govPruneX1Bayes20;
             if (!gp) return;
             copyText(`ĐỀ GOVERNOR CẮT LÓT X1 (${state.report.targetDate})\nX3: ${gp.x3.join(', ')}\nX2: ${gp.x2.join(', ')}\nX1: ${gp.x1.join(', ')}`, 'Đề Governor Cắt X1');
+        });
+        document.getElementById('btnCopyLoBayes15')?.addEventListener('click', () => {
+            const lo15 = state.report?.todaySignal?.bestMethodsFusion?.loBayes15;
+            const nums = lo15?.numbers || state.report?.todaySignal?.exclBayes15 || [];
+            if (!nums.length) return;
+            copyText(`LÔ PHẲNG 15S TOP 15 BAYES v2 (${state.report.targetDate} · 2.2M/số = ${lo15?.stakeM || 33}M)\n${nums.join(', ')}`, '15 số Lô phẳng Bayesian v2');
         });
 
         const catInp = document.getElementById('blsCatalogSearch');
@@ -663,6 +859,10 @@
         });
         document.getElementById('btnBlsToggleAll')?.addEventListener('click', () => {
             state.expandAll = !state.expandAll;
+            render();
+        });
+        document.getElementById('btnBlsShowAllRows')?.addEventListener('click', () => {
+            state.showAllLedgerRows = !state.showAllLedgerRows;
             render();
         });
         root.querySelectorAll('[data-bls-row]').forEach(tr => {
