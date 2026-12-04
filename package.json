@@ -94,7 +94,8 @@
     "cf:cron:secret:telegram-chat": "npx wrangler secret put TELEGRAM_CHAT_ID -c wrangler.daily-update.toml",
     "cf:cron:kv:create": "npx wrangler kv namespace create TELEGRAM_STATE -c wrangler.daily-update.toml",
     "research:long-horizon": "node scripts/build-long-horizon-validation.js",
-    "test:long-horizon-ui": "node scripts/test-long-horizon-ui.js"
+    "test:long-horizon-ui": "node scripts/test-long-horizon-ui.js",
+    "research:super-de-rebuild": "node scripts/research-super-de-rebuild.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1057.0",

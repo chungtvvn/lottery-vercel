@@ -351,6 +351,68 @@
         `;
     }
 
+    function renderSuperRebuild(d) {
+        const sr = d.superRebuild;
+        if (!sr || !sr.results) return '';
+        const cols = ['2008–2019', '2020–2025', '2026 H1', '2026 Live'];
+        const rowsMeta = [
+            { key: 'PROD', name: 'Siêu Dàn Đề sản xuất (hệ thống thật)', note: 'chỉ có dữ liệu từ 2026' },
+            { key: 'R1a', name: 'Siêu Dàn dựng lại từ dữ liệu thô (R1a)', note: 'TriCore ≈ Markov Gap' },
+            { key: 'R1b', name: 'Siêu Dàn dựng lại (R1b)', note: 'TriCore ≈ Markov + Bayes + Đồ Thị' },
+            { key: 'MARKOV', name: 'Đề Markov Gap Top 15', note: 'engine thành phần' },
+            { key: 'AI5', name: 'Đề 5AI Ensemble Top 15', note: 'engine thành phần' }
+        ];
+        const cell = s => {
+            if (!s) return '<span class="text-slate-300">—</span>';
+            const z = Number(s.z) || 0;
+            const cls = z >= 2 ? 'bg-emerald-600 text-white' : z >= 1 ? 'bg-emerald-100 text-emerald-900' : z <= -1 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
+            return `<span class="inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${cls}">${s.hitRate}%</span><div class="text-[9px] text-slate-400 font-mono">z ${s.z} · ROI ${s.roi}%</div>`;
+        };
+        const years = sr.r1aByYear || [];
+        const rp = sr.reproduction || {};
+        return `
+            <section class="bm-card overflow-hidden border-2 border-indigo-200">
+                <div class="p-5 sm:p-6 bg-gradient-to-r from-indigo-50 via-white to-slate-50 border-b border-indigo-100">
+                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+                        <i class="bi bi-arrow-repeat"></i> DỰNG LẠI SIÊU DÀN ĐỀ 2008–2026 · STRICT PIT
+                    </span>
+                    <h2 class="mt-2 text-lg sm:text-xl font-black text-slate-900">Siêu Dàn Đề 15s có giữ được lợi thế trước năm 2026 không?</h2>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Bản dựng lại khớp hệ thống thật <strong>${rp.top15OverlapWithProd?.R0 ?? '—'}/15 số</strong> khi dùng cùng đầu vào, Chẵn/Lẻ tính lại khớp <strong>${rp.parityMatchPct ?? '—'}%</strong>.
+                        Phần MetaLearner/DualMerge (chỉ có từ snapshot sống 2026) được thay bằng engine tính từ dữ liệu thô. Ô số là tỷ lệ trúng Top 15 (ngẫu nhiên = 15%).
+                    </p>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="bm-table w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <th class="py-2.5 pl-4 pr-2">Phiên bản</th>
+                                ${cols.map(c => `<th class="py-2.5 px-2 text-center">${c}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${rowsMeta.map(m => `
+                                <tr class="${m.key === 'R1a' ? 'bg-indigo-50/40' : ''}">
+                                    <td class="py-2.5 pl-4 pr-2"><div class="font-black text-slate-900">${esc(m.name)}</div><div class="text-[10px] text-slate-500">${esc(m.note)}</div></td>
+                                    ${cols.map(c => `<td class="py-2.5 px-2 text-center">${cell(sr.results[m.key]?.[c]?.top15)}</td>`).join('')}
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-5 py-4 border-t border-slate-100">
+                    <div class="text-[11px] font-black uppercase text-slate-500 mb-2">R1a — tỷ lệ trúng Top 15 từng năm (ngẫu nhiên 15%)</div>
+                    <div class="flex flex-wrap gap-1">
+                        ${years.map(y => { const z = Number(y.z) || 0; const cls = z >= 2 ? 'bg-emerald-600 text-white' : z >= 1 ? 'bg-emerald-100 text-emerald-900' : z <= -1 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'; return `<span class="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${cls}" title="z = ${y.z}">${y.year.slice(2)}: ${y.hitRate}%</span>`; }).join('')}
+                    </div>
+                    <p class="mt-3 text-[11px] font-semibold text-rose-700">
+                        <i class="bi bi-exclamation-triangle-fill"></i> Cùng một pipeline: trúng 20.7% năm 2026 nhưng 14.6% suốt 2008–2025 (đúng bằng ngẫu nhiên). Dữ liệu 2026 kiểm tra không có gì bất thường → lợi thế Đề năm 2026 nhiều khả năng đến từ việc các tham số được chọn sau khi đã thấy kết quả 2026.
+                    </p>
+                </div>
+            </section>
+        `;
+    }
+
     function render() {
         const root = document.getElementById('dayEdgeRoot');
         if (!root || !state.data) return;
@@ -403,6 +465,8 @@
             </section>
 
             ${renderLongHorizon(d)}
+
+            ${renderSuperRebuild(d)}
 
             <!-- PHẦN 1: RADAR ĐÈN TÍN HIỆU HÔM NAY -->
             <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">

@@ -437,6 +437,7 @@
                             </h2>
                             <p class="text-xs text-slate-600 max-w-3xl leading-relaxed">
                                 Tuyển chọn từ 41 biến thể Đề, Lô &amp; Xiên (100% Strict PIT): chỉ giữ các gói đạt <strong>lãi dương đồng thời cả Nửa đầu 2026 (H1), Thực chiến Live (28/08+) và 3 năm OOS Lô (2024–2026)</strong> với mức vốn gọn nhất và hiệu suất sinh lời trên rủi ro (Calmar P/DD) cao nhất.
+                                <span class="block mt-1 font-bold text-rose-700"><i class="bi bi-exclamation-triangle-fill"></i> Lưu ý: kiểm định 19 năm (bảng xanh bên dưới) cho thấy phần lớn lợi thế này chỉ xuất hiện trong năm 2026. Hãy chơi ở mức vốn nhỏ nhất.</span>
                             </p>
                         </div>
 

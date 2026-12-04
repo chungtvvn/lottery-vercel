@@ -40,6 +40,9 @@ async function runUi(scriptFile, mountId, apiData) {
         ['day-edge has no error banner', !h1.includes('Lỗi tải dữ liệu')],
         ['day-edge radar labeled experimental', h1.includes('THỬ NGHIỆM')],
         ['day-edge no "Đạt chuẩn!" claim', !h1.includes('Đạt chuẩn!')],
+        ['day-edge has Super rebuild block', h1.includes('DỰNG LẠI SIÊU DÀN ĐỀ')],
+        ['low-capital has Super rebuild row', h2.includes('dựng lại từ dữ liệu thô')],
+        ['low-capital no "+1.89 Tỷ!" promise', !h2.includes('lãi +1.89 Tỷ!')],
         ['low-capital renders', h2.length > 5000],
         ['low-capital has 19-year strip', h2.includes('Kiểm định dài hạn 19 năm')],
         ['low-capital no error banner', !h2.includes('Lỗi tải')]
