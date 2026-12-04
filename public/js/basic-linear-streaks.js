@@ -666,9 +666,9 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto max-h-[540px] rounded-2xl border border-slate-200">
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
                     <table class="min-w-[1040px] w-full text-xs text-left">
-                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 sticky top-0 z-10 border-b border-slate-200">
+                        <thead class="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
                             <tr>
                                 <th class="py-2.5 px-3">Ngày</th>
                                 <th class="py-2.5 px-2 text-center">GĐB</th>
@@ -724,8 +724,8 @@
                                 };
 
                                 const loHitSet = new Set(lo?.hitNumbers || []);
-                                const detailRow = isExp ? `
-                                    <tr class="bg-slate-50/95 border-b border-slate-200">
+                                const detailRow = `
+                                    <tr data-bls-detail="${esc(r.date)}" class="${isExp ? '' : 'hidden'} bg-slate-50/95 border-b border-slate-200">
                                         <td colspan="10" class="p-3.5 text-[11px]">
                                             <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
                                                 <!-- CHI TIẾT SIÊU DÀN 20S -->
@@ -788,12 +788,12 @@
                                             ` : ''}
                                         </td>
                                     </tr>
-                                ` : '';
+                                `;
 
                                 return `
                                     <tr data-bls-row="${esc(r.date)}" class="cursor-pointer hover:bg-slate-50">
                                         <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                            <i class="bi bi-chevron-${isExp ? 'down' : 'right'} text-[10px] text-slate-400 mr-1"></i>${esc(r.date)}
+                                            <i data-bls-chevron="${esc(r.date)}" class="bi bi-chevron-${isExp ? 'down' : 'right'} text-[10px] text-slate-400 mr-1"></i>${esc(r.date)}
                                         </td>
                                         <td class="py-2 px-2 text-center"><span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-slate-900 px-1.5 font-mono font-black text-amber-300">${esc(r.actualSpecial)}</span></td>
                                         <td class="py-2 px-2 whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[10px] font-black ${st.badge}">${esc(r.tierLabel)} (${r.signalScore}đ)</span></td>
@@ -897,7 +897,17 @@
         });
         document.getElementById('btnBlsToggleAll')?.addEventListener('click', () => {
             state.expandAll = !state.expandAll;
-            render();
+            if (!state.expandAll) state.expandedDates.clear();
+            const btnAll = document.getElementById('btnBlsToggleAll');
+            if (btnAll) btnAll.textContent = state.expandAll ? 'Thu gọn số' : 'Mở tất cả số';
+            root.querySelectorAll('[data-bls-detail]').forEach(el => {
+                el.classList.toggle('hidden', !state.expandAll);
+                if (state.expandAll) state.expandedDates.add(el.dataset.blsDetail);
+            });
+            root.querySelectorAll('[data-bls-chevron]').forEach(ic => {
+                ic.classList.toggle('bi-chevron-down', state.expandAll);
+                ic.classList.toggle('bi-chevron-right', !state.expandAll);
+            });
         });
         document.getElementById('btnBlsShowAllRows')?.addEventListener('click', () => {
             state.showAllLedgerRows = !state.showAllLedgerRows;
@@ -906,9 +916,25 @@
         root.querySelectorAll('[data-bls-row]').forEach(tr => {
             tr.onclick = () => {
                 const d = tr.dataset.blsRow;
-                if (state.expandedDates.has(d)) state.expandedDates.delete(d);
-                else state.expandedDates.add(d);
-                render();
+                const detailTr = root.querySelector(`[data-bls-detail="${d}"]`);
+                const chevron = tr.querySelector('[data-bls-chevron]');
+                if (!detailTr) return;
+                const willOpen = detailTr.classList.contains('hidden');
+                detailTr.classList.toggle('hidden', !willOpen);
+                if (willOpen) {
+                    state.expandedDates.add(d);
+                } else {
+                    state.expandedDates.delete(d);
+                    if (state.expandAll) {
+                        state.expandAll = false;
+                        const btnAll = document.getElementById('btnBlsToggleAll');
+                        if (btnAll) btnAll.textContent = 'Mở tất cả số';
+                    }
+                }
+                if (chevron) {
+                    chevron.classList.toggle('bi-chevron-down', willOpen);
+                    chevron.classList.toggle('bi-chevron-right', !willOpen);
+                }
             };
         });
     }
