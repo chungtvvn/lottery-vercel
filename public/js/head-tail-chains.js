@@ -11,7 +11,7 @@
 
     const state = {
         data: null,
-        activeMode: 'all_3456',
+        activeMode: 'spd50_784',
         belowLenFilter: 'ALL', // 'ALL' | '3' | '4' | '5' | '6'
         belowOnlyBelow: true,  // true = chỉ hiện chuỗi < mốc hòa vốn; false = hiện đủ 0..9
         ledgerPreset: '2026',  // '30d' | '2026' | '2025_2026' | 'all' | 'custom'
@@ -64,10 +64,11 @@
         setTimeout(() => { el.classList.add('opacity-0', 'translate-y-10'); }, 1800);
     }
 
-    function expandFromHT(heads, tails, sums = []) {
+    function expandFromHT(heads, tails, sums = [], extraNums = []) {
         const hSet = new Set(heads || []);
         const tSet = new Set(tails || []);
         const sSet = new Set(sums || []);
+        const bSet = new Set((extraNums || []).map(x => pad2(x)));
         const excluded = [];
         const bet = [];
         for (let n = 0; n < 100; n++) {
@@ -75,7 +76,7 @@
             const t = n % 10;
             const s = (h + t) % 10;
             const str = pad2(n);
-            if (hSet.has(h) || tSet.has(t) || sSet.has(s)) excluded.push(str);
+            if (hSet.has(h) || tSet.has(t) || sSet.has(s) || bSet.has(str)) excluded.push(str);
             else bet.push(str);
         }
         return { excluded, bet };
@@ -118,8 +119,8 @@
         });
 
         const asc = [...filteredDesc].reverse();
-        let played = 0, skippedLow = 0, skippedFull = 0, wins = 0, losses = 0;
-        let stakeSum = 0, pay84Sum = 0, pay99Sum = 0, exclSum = 0, expWinSum = 0, expVarSum = 0;
+        let played = 0, skippedLow = 0, skippedFull = 0, skippedGate = 0, wins = 0, losses = 0;
+        let stakeSum = 0, pay84Sum = 0, exclSum = 0, expWinSum = 0, expVarSum = 0;
         let hAct = 0, hPass = 0, hExp = 0, hVar = 0;
         let tAct = 0, tPass = 0, tExp = 0, tVar = 0;
         let sAct = 0, sPass = 0, sExp = 0, sVar = 0;
@@ -157,7 +158,6 @@
                 if (m.w) {
                     wins++;
                     pay84Sum += 84;
-                    pay99Sum += 99;
                     curW++;
                     curL = 0;
                     if (curW > maxW) maxW = curW;
@@ -172,7 +172,8 @@
                 else if (peak84 - cum84 > maxDD84) maxDD84 = peak84 - cum84;
             } else if (m) {
                 if (m.skipReason === 'FULL_EXCL') skippedFull++;
-                else skippedLow++;
+                else if (m.skipReason === 'LOW_EXCL') skippedLow++;
+                else skippedGate++;
             }
             cumMap.set(r.date, Math.round(cum84));
         }
@@ -182,8 +183,6 @@
         const zScore = expVarSum > 0 ? (wins - expWinSum) / Math.sqrt(expVarSum) : 0;
         const prof84 = pay84Sum - stakeSum;
         const roi84 = stakeSum > 0 ? (prof84 / stakeSum) * 100 : 0;
-        const prof99 = pay99Sum - stakeSum;
-        const roi99 = stakeSum > 0 ? (prof99 / stakeSum) * 100 : 0;
         const headRate = hAct ? (hPass / hAct) * 100 : 0;
         const headExpRate = hAct ? (hExp / hAct) * 100 : 0;
         const tailRate = tAct ? (tPass / tAct) * 100 : 0;
@@ -199,6 +198,7 @@
                 played,
                 skippedLow,
                 skippedFull,
+                skippedGate,
                 wins,
                 losses,
                 winRate: Number(winRate.toFixed(2)),
@@ -220,8 +220,6 @@
                 stakeSum: Math.round(stakeSum),
                 prof84: Math.round(prof84),
                 roi84: Number(roi84.toFixed(2)),
-                prof99: Math.round(prof99),
-                roi99: Number(roi99.toFixed(2)),
                 maxDD84: Math.round(maxDD84),
                 maxWinStreak: maxW,
                 maxLossStreak: maxL
@@ -240,10 +238,11 @@
         }).join('')}</div>`;
     }
 
-    function renderMatrix10x10(exclHeads, exclTails, exclSums = []) {
+    function renderMatrix10x10(exclHeads, exclTails, exclSums = [], exclExtra = []) {
         const hSet = new Set(exclHeads || []);
         const tSet = new Set(exclTails || []);
         const sSet = new Set(exclSums || []);
+        const bSet = new Set((exclExtra || []).map(x => pad2(x)));
         return `
             <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-center border-collapse font-mono text-[11px]">
@@ -262,12 +261,17 @@
                                     const sum = (h + t) % 10;
                                     const exHT = hSet.has(h) || tSet.has(t);
                                     const exSOnly = !exHT && sSet.has(sum);
+                                    const exBOnly = !exHT && !exSOnly && bSet.has(num);
                                     const cls = exHT
                                         ? 'bg-rose-50 text-rose-400 border-rose-200 line-through'
                                         : (exSOnly
                                             ? 'bg-amber-50 text-amber-700 border-amber-300 line-through font-bold'
-                                            : 'bg-emerald-50 text-emerald-900 border-emerald-300 font-black');
-                                    const tip = exSOnly ? ` title="Loại riêng bởi trục Tổng nóng ${sum}"` : '';
+                                            : (exBOnly
+                                                ? 'bg-violet-50 text-violet-700 border-violet-300 line-through font-bold'
+                                                : 'bg-emerald-50 text-emerald-900 border-emerald-300 font-black'));
+                                    const tip = exSOnly
+                                        ? ` title="Loại riêng bởi trục Tổng nóng ${sum}"`
+                                        : (exBOnly ? ' title="Cắt riêng bởi Top 20 Bayes v2"' : '');
                                     return `<td class="p-0.5"><span${tip} class="inline-flex w-full items-center justify-center rounded py-1 border ${cls}">${num}</span></td>`;
                                 }).join('')}
                             </tr>
@@ -390,8 +394,24 @@
     function renderActiveModeAndSets(d) {
         const mode = d.today?.modes?.[state.activeMode];
         if (!mode) return '';
+        const s20 = mode.stats20Y || mode.stats15Y || {};
         const s15 = mode.stats15Y || {};
         const s26 = mode.stats2026 || {};
+        const conv = d.today?.convictionToday || {};
+        const nSums = (mode.excludedSums || []).length;
+
+        let statusTitle = '';
+        if (mode.played) {
+            statusTitle = `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (1 ĂN 84): Đã loại ${mode.excludedCount} số (&ge; ${d.minExcludedNumbers}s) · Còn lại ${mode.betCount} số để đánh`;
+        } else if (mode.skipReason === 'LOW_CONVICTION') {
+            statusTitle = `⏸️ TẠM NGHỈ KỲ NÀY (LỌC BIÊN TÁCH TOP 50%): Chỉ số Biên Tách 3 Trục hôm nay = ${conv.bayesSpread} &lt; ngưỡng Top 50% (${conv.thresholdTop50} · phân vị ${conv.percentileRank}%) — đứng ngoài để giữ lãi 1:84`;
+        } else if (mode.skipReason === 'HIGH_K') {
+            statusTitle = `⏸️ TẠM NGHỈ KỲ NÀY (LỌC DÀN SIÊU CHẶT): Dàn còn ${mode.betCount} số (&gt; 5 số mục tiêu) — chờ kỳ ép dàn ≤ 5 số`;
+        } else if (mode.skipReason === 'FULL_EXCL') {
+            statusTitle = `⏸️ BỎ QUA KỲ NÀY: Loại hết 100/100 số (không còn số đánh)`;
+        } else {
+            statusTitle = `⏸️ BỎ QUA KỲ NÀY: Chỉ loại được ${mode.excludedCount} số (&lt; ${d.minExcludedNumbers} số tối thiểu — không đủ điều kiện đánh 1 ăn 84)`;
+        }
 
         return `
             <section class="bm-card overflow-hidden border-2 border-indigo-200">
@@ -399,7 +419,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
-                                <i class="bi bi-funnel-fill"></i> BỘ LỌC LOẠI TRỪ &amp; DÀN SỐ ĐÁNH HÔM NAY (1 ĂN 84)
+                                <i class="bi bi-funnel-fill"></i> BỘ LỌC LOẠI TRỪ &amp; DÀN SỐ ĐÁNH HÔM NAY (CHUYÊN BIỆT 1 ĂN 84)
                             </span>
                             <h2 class="mt-1.5 text-lg sm:text-xl font-black text-slate-900">
                                 Nguyên Dàn Số Đã Loại Trừ &amp; Dàn Số Còn Lại Để Đánh — Kỳ ${fmtIsoVi(d.targetDate)}
@@ -415,18 +435,16 @@
 
                     <!-- ELIGIBILITY STATUS BANNER -->
                     <div class="rounded-2xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${mode.played ? 'border-emerald-300 bg-emerald-50/80' : 'border-amber-300 bg-amber-50/90'}">
-                        <div class="text-xs space-y-0.5">
+                        <div class="text-xs space-y-1">
                             <div class="font-black text-sm ${mode.played ? 'text-emerald-900' : 'text-amber-900'}">
-                                ${mode.played
-                                    ? `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH: Đã loại ${mode.excludedCount} số (&ge; ${d.minExcludedNumbers} số) · Còn lại ${mode.betCount} số để đánh`
-                                    : (mode.skipReason === 'FULL_EXCL'
-                                        ? `⏸️ BỎ QUA KỲ NÀY: Loại hết 100/100 số (không còn số đánh)`
-                                        : `⏸️ BỎ QUA KỲ NÀY: Chỉ loại được ${mode.excludedCount} số (&lt; ${d.minExcludedNumbers} số tối thiểu — không đủ điều kiện đánh 1 ăn 84)`)}
+                                ${statusTitle}
                             </div>
                             <div class="text-slate-700 font-mono text-[11px]">
                                 Đầu loại (${mode.excludedHeads.length}): <b>${mode.excludedHeads.length ? mode.excludedHeads.join(', ') : 'Không'}</b>
                                 · Đít loại (${mode.excludedTails.length}): <b>${mode.excludedTails.length ? mode.excludedTails.join(', ') : 'Không'}</b>
-                                ${(mode.excludedSums || []).length ? ` · <span class="text-amber-800 font-bold">Tổng nóng loại (${mode.excludedSums.length}): <b>${mode.excludedSums.join(', ')}</b></span>` : ''}
+                                ${nSums ? ` · <span class="text-amber-800 font-bold">Tổng nóng loại (${nSums}): <b>${mode.excludedSums.join(', ')}</b></span>` : ''}
+                                ${(mode.excludedExtraNums || []).length ? ` · <span class="text-violet-800 font-bold">Cắt Bayes 20: <b>${mode.excludedExtraNums.join(', ')}</b></span>` : ''}
+                                ${mode.gate === 'SPD50' ? ` · <span class="${conv.passesTop50 ? 'text-emerald-800' : 'text-amber-900'} font-bold">Biên tách 3 Trục: <b>${conv.bayesSpread}</b> vs mốc Top 50% <b>${conv.thresholdTop50}</b> (Phân vị ${conv.percentileRank}%)</span>` : ''}
                                 ${mode.played ? ` · Vốn đánh: <b>${mode.betCount}M</b> (1/10x: <b>${(mode.betCount * 0.1).toFixed(1)}M</b>) · Trúng ăn <b>84M</b> (lãi <b>+${mode.profitIfWin84M}M</b>) · Hòa vốn cần thắng <b>${mode.reqWinRate184}%</b>` : ''}
                             </div>
                         </div>
@@ -449,7 +467,7 @@
                                 <i class="bi bi-x-octagon-fill text-rose-600 mr-1"></i>
                                 Nguyên Dàn Số ĐÃ LOẠI TRỪ (${mode.excludedCount} số)
                             </div>
-                            <span class="font-mono text-[11px] font-bold text-rose-700">${mode.excludedHeads.length} Đầu · ${mode.excludedTails.length} Đít${(mode.excludedSums || []).length ? ` · ${mode.excludedSums.length} Tổng` : ''}</span>
+                            <span class="font-mono text-[11px] font-bold text-rose-700">${mode.excludedHeads.length} Đầu · ${mode.excludedTails.length} Đít${nSums ? ` · ${nSums} Tổng` : ''}${(mode.excludedExtraNums || []).length ? ` · +${mode.excludedExtraNums.length} Bayes` : ''}</span>
                         </div>
                         ${renderNumberChips(mode.excludedNumbers, 'bg-white text-rose-700 border-rose-200')}
                     </div>
@@ -460,89 +478,92 @@
                                 <i class="bi bi-check-circle-fill text-emerald-600 mr-1"></i>
                                 Nguyên Dàn Số CÒN LẠI ĐỂ ĐÁNH (${mode.betCount} số · Vốn ${mode.betCount}M ăn 84M)
                             </div>
-                            <span class="font-mono text-[11px] font-bold text-emerald-700">NN thắng ${mode.randomWinRate}% · Hòa vốn ${mode.reqWinRate184 ?? '—'}%</span>
+                            <span class="font-mono text-[11px] font-bold text-emerald-700">NN thắng ${mode.randomWinRate}% · Hòa vốn 1:84 là ${mode.reqWinRate184 ?? '—'}%</span>
                         </div>
                         ${renderNumberChips(mode.betNumbers, 'bg-white text-emerald-900 border-emerald-300')}
                     </div>
                 </div>
 
-                ${(mode.excludedSums || []).length && (d.today?.asymRanking?.hotSumsRanking || []).length ? `
+                ${nSums && (d.today?.asymRanking?.hotSumsRanking || []).length ? `
                     <div class="px-5 sm:px-6 pb-4 bg-white">
                         <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                                 <div class="text-xs font-black text-amber-950">
                                     <i class="bi bi-fire text-amber-600 mr-1"></i>
-                                    Trục Thứ 3 Trực Giao · Xếp Hạng Nhiệt 10 Tổng (EMA7 − EMA60 Strict PIT · Loại Top 3 Tổng Đang Nóng)
+                                    Trục Thứ 3 Trực Giao · Xếp Hạng Nhiệt 10 Tổng (EMA7 − EMA60 Strict PIT · Loại Top ${nSums} Tổng Đang Nóng)
                                 </div>
-                                <span class="font-mono text-[10px] font-bold text-amber-800">20 năm riêng trục Tổng: 71.34% vs 70.00% (z=+2.47, p_hoán_vị=0.010)</span>
+                                <span class="font-mono text-[10px] font-bold text-amber-800">Biên tách 3 trục hôm nay: ${conv.bayesSpread} / mốc Top 50%: ${conv.thresholdTop50} (${conv.passesTop50 ? 'ĐẠT TOP 50%' : 'DƯỚI NGƯỠNG'})</span>
                             </div>
                             <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 font-mono text-[10px]">
-                                ${d.today.asymRanking.hotSumsRanking.map(sr => `
-                                    <div class="rounded-lg border p-1.5 text-center ${sr.excludedTop3 ? 'bg-amber-600 text-white border-amber-700 font-black shadow-xs' : 'bg-white text-slate-700 border-slate-200'}">
-                                        <div class="text-[11px] font-black">Tổng ${sr.digit}${sr.excludedTop3 ? ' ✕' : ''}</div>
-                                        <div class="${sr.excludedTop3 ? 'text-amber-100' : (sr.heatDiffPct >= 0 ? 'text-rose-600' : 'text-emerald-700')} font-bold">${sr.heatDiffPct >= 0 ? '+' : ''}${sr.heatDiffPct.toFixed(1)}%</div>
-                                        <div class="text-[9px] ${sr.excludedTop3 ? 'text-amber-100' : 'text-slate-400'}">gan ${sr.gapDays}N</div>
-                                    </div>
-                                `).join('')}
+                                ${d.today.asymRanking.hotSumsRanking.map(sr => {
+                                    const isExclS = sr.rank <= nSums;
+                                    return `
+                                        <div class="rounded-lg border p-1.5 text-center ${isExclS ? 'bg-amber-600 text-white border-amber-700 font-black shadow-xs' : 'bg-white text-slate-700 border-slate-200'}">
+                                            <div class="text-[11px] font-black">Tổng ${sr.digit}${isExclS ? ' ✕' : ''}</div>
+                                            <div class="${isExclS ? 'text-amber-100' : (sr.heatDiffPct >= 0 ? 'text-rose-600' : 'text-emerald-700')} font-bold">${sr.heatDiffPct >= 0 ? '+' : ''}${sr.heatDiffPct.toFixed(1)}%</div>
+                                            <div class="text-[9px] ${isExclS ? 'text-amber-100' : 'text-slate-400'}">gan ${sr.gapDays}N</div>
+                                        </div>
+                                    `;
+                                }).join('')}
                             </div>
                         </div>
                     </div>
                 ` : ''}
 
-                <!-- VISUAL 10x10 MATRIX + BREAKEVEN & 15Y ANALYTICS -->
+                <!-- VISUAL 10x10 MATRIX + BREAKEVEN & 20Y ANALYTICS (1:84 ONLY) -->
                 <div class="px-5 sm:px-6 pb-5 grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white">
                     <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2">
                         <div class="text-xs font-black text-slate-800">
                             <i class="bi bi-grid-3x3-gap-fill text-indigo-600 mr-1"></i>
-                            Bản Đồ Ma Trận Đầu × Đít (00 → 99): Đỏ = Loại Đầu/Đít${(mode.excludedSums || []).length ? ' · Cam = Cắt thêm bởi Tổng nóng' : ''} · Xanh lá = Đánh
+                            Bản Đồ Ma Trận Đầu × Đít (00 → 99): Đỏ = Loại Đầu/Đít${nSums ? ' · Cam = Cắt Tổng nóng' : ''}${(mode.excludedExtraNums || []).length ? ' · Tím = Cắt Bayes 20' : ''} · Xanh lá = Đánh
                         </div>
-                        ${renderMatrix10x10(mode.excludedHeads, mode.excludedTails, mode.excludedSums)}
+                        ${renderMatrix10x10(mode.excludedHeads, mode.excludedTails, mode.excludedSums, mode.excludedExtraNums)}
                     </div>
 
                     <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
                         <div class="text-xs font-black text-slate-800">
                             <i class="bi bi-graph-up-arrow text-emerald-600 mr-1"></i>
-                            Phân Tích Hiệu Quả Strict-PIT Của Chế Độ Đang Chọn
+                            Hiệu Quả Kiểm Toán 20 Năm Strict-PIT (Chỉ Tính 1 Ăn 84)
                         </div>
                         <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
                             <div class="rounded-xl bg-white border border-slate-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">15 Năm (2012–2026)</div>
-                                <div class="font-black text-slate-900">${s15.playedDays}/${s15.totalDays} kỳ (${s15.coveragePct}%)</div>
-                                <div class="text-[10px] text-slate-500">Bỏ qua: ${s15.skippedLowExclDays + s15.skippedFullExclDays}k</div>
+                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">20 Năm (2007–2026)</div>
+                                <div class="font-black text-slate-900">${s20.playedDays}/${s20.totalDays} kỳ (${s20.coveragePct}%)</div>
+                                <div class="text-[10px] text-slate-500">TB đánh ${s20.avgPlayNums}s · Loại ${s20.avgExcl}s</div>
                             </div>
                             <div class="rounded-xl bg-white border border-slate-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">Loại đúng vs NN (15Y)</div>
-                                <div class="font-black ${s15.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.winRate}% vs ${s15.expectedWinRate}%</div>
-                                <div class="text-[10px] text-slate-500">Lift ${fmtPct(s15.liftPct, true, 2)} · z=${s15.zScore}</div>
+                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">Loại đúng vs NN (20Y)</div>
+                                <div class="font-black ${s20.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s20.winRate}% vs ${s20.expectedWinRate}%</div>
+                                <div class="text-[10px] text-slate-500">Lift ${fmtPct(s20.liftPct, true, 2)} · z=${s20.zScore}</div>
+                            </div>
+                            <div class="rounded-xl bg-white border ${s20.roi84 >= 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} p-2.5">
+                                <div class="font-sans text-[10px] font-bold text-slate-500 uppercase">Lãi/Lỗ &amp; ROI 1:84 (20Y)</div>
+                                <div class="font-black ${s20.profit84M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(s20.profit84M, true)} (${fmtPct(s20.roi84, true)})</div>
+                                <div class="text-[10px] text-slate-600">Lãi <b>${s20.profitableYears84}/${s20.totalYears}</b> năm · 2026: <b class="${s26.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s26.roi84, true)}</b></div>
                             </div>
                             <div class="rounded-xl bg-white border border-slate-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">ROI 1:84 (15Y / 2026)</div>
-                                <div class="font-black ${s15.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s15.roi84, true)} / <span class="${s26.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s26.roi84, true)}</span></div>
-                                <div class="text-[10px] text-slate-500">ROI 1:99 (15Y): ${fmtPct(s15.roi99, true)}</div>
-                            </div>
-                            <div class="rounded-xl bg-white border border-slate-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">Chuỗi thua / thắng max</div>
-                                <div class="font-black text-rose-700">${s15.maxLossStreak} kỳ / <span class="text-emerald-700">${s15.maxWinStreak} kỳ</span></div>
-                                <div class="text-[10px] text-slate-500">TB loại ${s15.avgExcl}s · Đánh ${s15.avgPlayNums}s</div>
+                                <div class="font-sans text-[10px] font-bold text-slate-400 uppercase">Rủi ro 1:84 (MaxDD / Thua)</div>
+                                <div class="font-black text-rose-700">${fmtM(s20.maxDD84M)} / ${s20.maxLossStreak} kỳ</div>
+                                <div class="text-[10px] text-slate-500">15Y ROI 1:84: <b class="${s15.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s15.roi84, true)}</b></div>
                             </div>
                             <div class="rounded-xl bg-blue-50/50 border border-blue-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-blue-700 uppercase">ĐẦU riêng (15Y)</div>
-                                <div class="font-black ${(s15.headOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.headOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s15.headOnly?.expectedRate ?? 0}%</span></div>
-                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s15.headOnly?.liftPct || 0, true, 2)} · z=${s15.headOnly?.zScore ?? 0}</div>
+                                <div class="font-sans text-[10px] font-bold text-blue-700 uppercase">ĐẦU riêng (20Y)</div>
+                                <div class="font-black ${(s20.headOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s20.headOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s20.headOnly?.expectedRate ?? 0}%</span></div>
+                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s20.headOnly?.liftPct || 0, true, 2)} · z=${s20.headOnly?.zScore ?? 0}</div>
                             </div>
                             <div class="rounded-xl bg-purple-50/50 border border-purple-200 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-purple-700 uppercase">ĐÍT riêng (15Y)</div>
-                                <div class="font-black ${(s15.tailOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.tailOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s15.tailOnly?.expectedRate ?? 0}%</span></div>
-                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s15.tailOnly?.liftPct || 0, true, 2)} · z=${s15.tailOnly?.zScore ?? 0}</div>
+                                <div class="font-sans text-[10px] font-bold text-purple-700 uppercase">ĐÍT riêng (20Y)</div>
+                                <div class="font-black ${(s20.tailOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s20.tailOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s20.tailOnly?.expectedRate ?? 0}%</span></div>
+                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s20.tailOnly?.liftPct || 0, true, 2)} · z=${s20.tailOnly?.zScore ?? 0}</div>
                             </div>
-                            ${(s15.sumOnly?.days || 0) > 0 ? `
+                            ${(s20.sumOnly?.days || 0) > 0 ? `
                                 <div class="col-span-2 rounded-xl bg-amber-50/70 border border-amber-200 p-2.5 flex items-center justify-between gap-2">
                                     <div>
-                                        <div class="font-sans text-[10px] font-bold text-amber-800 uppercase">TỔNG riêng loại đúng (15Y · -3 Tổng nóng)</div>
-                                        <div class="font-black ${(s15.sumOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.sumOnly.passRate}% <span class="text-[10px] text-slate-400">vs NN ${s15.sumOnly.expectedRate}%</span></div>
+                                        <div class="font-sans text-[10px] font-bold text-amber-800 uppercase">TỔNG riêng loại đúng (20Y · -${nSums} Tổng nóng)</div>
+                                        <div class="font-black ${(s20.sumOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s20.sumOnly.passRate}% <span class="text-[10px] text-slate-400">vs NN ${s20.sumOnly.expectedRate}%</span></div>
                                     </div>
                                     <div class="text-right text-[10px] text-amber-900 font-bold">
-                                        Lift ${fmtPct(s15.sumOnly.liftPct, true, 2)}<br>z = ${s15.sumOnly.zScore}
+                                        Lift ${fmtPct(s20.sumOnly.liftPct, true, 2)}<br>z = ${s20.sumOnly.zScore}
                                     </div>
                                 </div>
                             ` : ''}
@@ -557,7 +578,7 @@
                                             <th class="py-1 text-left font-sans">Mức loại</th>
                                             <th class="py-1 text-center">Loại / Đánh</th>
                                             <th class="py-1 text-right">Cần thắng</th>
-                                            <th class="py-1 text-right">Gãy/Đầu-Đít</th>
+                                            <th class="py-1 text-right">Gãy/Trục</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -576,48 +597,44 @@
                     </div>
                 </div>
 
-                <!-- 10-MODE COMPARISON TABLE (15Y + 2026 + HEAD/TAIL/SUM SPLIT) -->
+                <!-- 10-MODE COMPARISON TABLE (20Y + 15Y + 2026 — STRICTLY 1:84 ONLY!) -->
                 <div class="border-t border-slate-200 bg-slate-50/40">
                     <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-800">
                         <i class="bi bi-table text-indigo-600 mr-1"></i>
-                        So Sánh ${(d.comparisonSummary || []).length} Chế Độ Loại Trừ (Chuỗi Thuần 3–6N vs Cải Tiến 2 Trục vs Đột Phá 3 Trục Đầu+Đít+Tổng) — Strict PIT 15 Năm
+                        Bảng Xếp Hạng ${(d.comparisonSummary || []).length} Chế Độ Loại Trừ Chuyên Biệt Tỷ Lệ 1 Ăn 84 — Kiểm Toán Strict PIT 20 Năm (2007–2026)
                     </div>
                     <div class="overflow-x-auto custom-scrollbar">
                         <table class="bm-table w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-white border-b border-slate-200 text-slate-500">
-                                    <th class="py-2 pl-4 pr-2">Chế độ loại trừ</th>
-                                    <th class="py-2 px-2 text-center">15Y Vào lệnh</th>
-                                    <th class="py-2 px-2 text-center">ĐẦU / ĐÍT / TỔNG (Lift)</th>
-                                    <th class="py-2 px-2 text-center">15Y Gộp Đúng vs NN (z)</th>
-                                    <th class="py-2 px-2 text-right">15Y Lãi/Lỗ 1:84 (ROI)</th>
-                                    <th class="py-2 px-2 text-center">15Y ROI 1:99</th>
-                                    <th class="py-2 pl-2 pr-4 text-right">2026 (Kỳ · ROI 1:84 / 1:99)</th>
+                                    <th class="py-2 pl-4 pr-2">Chế độ loại trừ (Nhấn để xem dàn)</th>
+                                    <th class="py-2 px-2 text-center">20Y Kỳ chơi (TB dàn)</th>
+                                    <th class="py-2 px-2 text-center">20Y Trúng vs NN (z)</th>
+                                    <th class="py-2 px-2 text-right">20Y Lãi/Lỗ 1:84 (ROI)</th>
+                                    <th class="py-2 px-2 text-center">Năm lãi / MaxDD</th>
+                                    <th class="py-2 px-2 text-center">15Y ROI 1:84</th>
+                                    <th class="py-2 pl-2 pr-4 text-right">2026 (Kỳ · Lãi/ROI 1:84)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 ${(d.comparisonSummary || []).map(row => {
-                                    const a = row.stats15Y, b = row.stats2026;
+                                    const a = row.stats20Y || row.stats15Y;
+                                    const s15r = row.stats15Y;
+                                    const b = row.stats2026;
                                     const isSel = row.id === state.activeMode;
-                                    const isTri = row.id.startsWith('tri_');
-                                    const isAsym = row.id.startsWith('asym_');
+                                    const isPro184 = row.kind === 'TRI_184';
                                     const rowCls = isSel
-                                        ? 'bg-indigo-50/80 font-semibold'
-                                        : (isTri ? 'bg-teal-50/40 hover:bg-teal-50/70' : (isAsym ? 'bg-emerald-50/20 hover:bg-emerald-50/40' : 'hover:bg-slate-50/70'));
+                                        ? 'bg-indigo-50/85 font-semibold'
+                                        : (isPro184 ? 'bg-emerald-50/35 hover:bg-emerald-50/65' : 'hover:bg-slate-50/70');
                                     return `
                                         <tr class="${rowCls} cursor-pointer" data-mode-id="${esc(row.id)}">
                                             <td class="py-2 pl-4 pr-2 font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.name)}</td>
-                                            <td class="py-2 px-2 text-center font-mono">${a.playedDays}/${a.totalDays} <span class="text-[10px] text-slate-400">(${a.avgPlayNums}s)</span></td>
-                                            <td class="py-2 px-2 text-center font-mono text-[11px] whitespace-nowrap">
-                                                <span class="${(a.headOnly?.liftPct || 0) >= 0 ? 'text-blue-700' : 'text-rose-600'} font-bold">Đ:${fmtPct(a.headOnly?.liftPct || 0, true, 2)}</span>
-                                                <span class="text-slate-300 mx-0.5">/</span>
-                                                <span class="${(a.tailOnly?.liftPct || 0) >= 0 ? 'text-purple-700' : 'text-rose-600'} font-bold">T:${fmtPct(a.tailOnly?.liftPct || 0, true, 2)}</span>
-                                                ${(a.sumOnly?.days || 0) > 0 ? `<span class="text-slate-300 mx-0.5">/</span><span class="${(a.sumOnly?.liftPct || 0) >= 0 ? 'text-amber-700' : 'text-rose-600'} font-bold">S:${fmtPct(a.sumOnly?.liftPct || 0, true, 2)}</span>` : ''}
-                                            </td>
-                                            <td class="py-2 px-2 text-center font-mono"><b>${a.winRate}%</b> vs ${a.expectedWinRate}% <span class="text-[10px] ${a.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">(${fmtPct(a.liftPct, true, 2)}, z=${a.zScore})</span></td>
+                                            <td class="py-2 px-2 text-center font-mono">${a.playedDays}k <span class="text-[10px] text-slate-500">(${a.coveragePct}% · ${a.avgPlayNums}s)</span></td>
+                                            <td class="py-2 px-2 text-center font-mono"><b>${a.winRate}%</b> vs ${a.expectedWinRate}% <span class="text-[10px] ${a.liftPct >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600'}">(z=${a.zScore})</span></td>
                                             <td class="py-2 px-2 text-right font-mono font-black ${a.profit84M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(a.profit84M, true)} (${fmtPct(a.roi84, true)})</td>
-                                            <td class="py-2 px-2 text-center font-mono font-black ${a.roi99 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(a.roi99, true)}</td>
-                                            <td class="py-2 pl-2 pr-4 text-right font-mono">${b.playedDays}k · <b class="${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(b.roi84, true)}</b> / <span class="${b.roi99 >= 0 ? 'text-emerald-700' : 'text-rose-600'} font-bold">${fmtPct(b.roi99, true)}</span></td>
+                                            <td class="py-2 px-2 text-center font-mono text-[11px]"><b class="${a.profitableYears84 >= 11 ? 'text-emerald-700' : 'text-slate-700'}">${a.profitableYears84}/${a.totalYears}</b> · <span class="text-slate-500">${fmtM(a.maxDD84M)}</span></td>
+                                            <td class="py-2 px-2 text-center font-mono font-black ${s15r.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(s15r.roi84, true)}</td>
+                                            <td class="py-2 pl-2 pr-4 text-right font-mono">${b.playedDays}k · <b class="${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(b.profit84M, true)} (${fmtPct(b.roi84, true)})</b></td>
                                         </tr>
                                     `;
                                 }).join('')}
@@ -628,7 +645,7 @@
 
                 <div class="px-5 py-3 bg-amber-50/70 border-t border-amber-200 text-[11px] text-amber-950 leading-relaxed">
                     <i class="bi bi-shield-exclamation text-amber-700 mr-1"></i>
-                    <strong>Lưu ý minh bạch thống kê:</strong> ${esc(d.honestNote)}
+                    <strong>Lưu ý minh bạch &amp; quản trị rủi ro 1 ăn 84:</strong> ${esc(d.honestNote)}
                 </div>
             </section>
         `;
@@ -782,12 +799,12 @@
                         </button>
                     </div>
 
-                    <!-- DYNAMIC KPI BAR FOR SELECTED RANGE -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+                    <!-- DYNAMIC KPI BAR FOR SELECTED RANGE (STRICTLY 1:84 ONLY) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Vào lệnh / Tổng kỳ</div>
                             <div class="font-mono text-sm font-black text-slate-900">${summary.played}/${summary.totalDays}k</div>
-                            <div class="text-[10px] text-amber-700">Bỏ qua: ${summary.skippedLow + summary.skippedFull}k</div>
+                            <div class="text-[10px] text-amber-700">Tạm nghỉ: ${summary.skippedLow + summary.skippedFull + summary.skippedGate}k</div>
                         </div>
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Loại đúng vs NN</div>
@@ -799,15 +816,10 @@
                             <div class="font-mono text-sm font-black text-slate-800">${summary.avgExcl}s / ${summary.avgPlay}s</div>
                             <div class="text-[10px] font-mono text-slate-500">Tổng vốn: ${fmtM(summary.stakeSum)}</div>
                         </div>
-                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
-                            <div class="text-[10px] font-bold uppercase text-slate-400">Lũy kế (1 ăn 84)</div>
+                        <div class="rounded-xl border ${summary.prof84 >= 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-white'} p-2.5">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Lũy kế (1 ăn 84)</div>
                             <div class="font-mono text-sm font-black ${summary.prof84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(summary.prof84, true)}</div>
-                            <div class="text-[10px] font-mono text-slate-500">ROI: ${fmtPct(summary.roi84, true)}</div>
-                        </div>
-                        <div class="rounded-xl border border-slate-200 bg-white p-2.5">
-                            <div class="text-[10px] font-bold uppercase text-slate-400">Tham chiếu (1 ăn 99)</div>
-                            <div class="font-mono text-sm font-black ${summary.prof99 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(summary.prof99, true)}</div>
-                            <div class="text-[10px] font-mono text-slate-500">ROI: ${fmtPct(summary.roi99, true)}</div>
+                            <div class="text-[10px] font-mono font-bold ${summary.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">ROI 1:84: ${fmtPct(summary.roi84, true)}</div>
                         </div>
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">MaxDD (1:84)</div>
@@ -846,9 +858,15 @@
 
                                 let statusBadge = '';
                                 if (!m.played) {
-                                    statusBadge = m.skipReason === 'FULL_EXCL'
-                                        ? '<span class="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">BỎ QUA (Loại 100s)</span>'
-                                        : `<span class="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">BỎ QUA (&lt;19s: ${m.e}s)</span>`;
+                                    if (m.skipReason === 'LOW_CONVICTION') {
+                                        statusBadge = `<span class="rounded bg-slate-100 border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-600">TẠM NGHỈ (Biên ${row.cv ?? '—'} &lt; ${row.cvQ ?? '—'})</span>`;
+                                    } else if (m.skipReason === 'HIGH_K') {
+                                        statusBadge = `<span class="rounded bg-slate-100 border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-600">TẠM NGHỈ (Dàn ${m.k}s &gt; 5s)</span>`;
+                                    } else if (m.skipReason === 'FULL_EXCL') {
+                                        statusBadge = '<span class="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">BỎ QUA (Loại 100s)</span>';
+                                    } else {
+                                        statusBadge = `<span class="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">BỎ QUA (&lt;19s: ${m.e}s)</span>`;
+                                    }
                                 } else if (m.w) {
                                     statusBadge = '<span class="rounded bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-black text-emerald-800">✓ LOẠI ĐÚNG (TRÚNG)</span>';
                                 } else {
@@ -857,12 +875,12 @@
 
                                 let detailHtml = '';
                                 if (isOpen) {
-                                    const { excluded, bet } = expandFromHT(m.h, m.t, m.x);
+                                    const { excluded, bet } = expandFromHT(m.h, m.t, m.x, m.b);
                                     const activeLens = new Set(modeMeta?.lens || [3, 4, 5, 6]);
                                     const minByL = modeMeta?.minSamplesByL || {};
                                     const dayTriggered = (row.ch || []).filter(t => activeLens.has(t[0]) && t[4] >= (minByL[t[0]] || 1));
                                     const pxMap = (L, side) => row.px?.[(L - 3) * 2 + side] || '';
-                                    const isNonChain = modeMeta?.kind === 'ASYM' || modeMeta?.kind === 'TRI_ASYM' || modeMeta?.kind === 'TRI_PURE';
+                                    const isNonChain = modeMeta?.kind === 'TRI_184' || modeMeta?.kind === 'TRI_PURE';
                                     const sumBadgeText = (m.x || []).length ? ` · Tổng ${m.sw !== false ? '✓ Đúng' : '✕ Trượt'}` : '';
 
                                     detailHtml = `
@@ -873,25 +891,23 @@
                                                         <div class="font-black text-slate-800 mb-1.5">
                                                             <i class="bi bi-diagram-2-fill text-indigo-600 mr-1"></i>
                                                             ${isNonChain
-                                                                ? `${modeMeta.kind === 'TRI_PURE' ? 'Động cơ 3 Trục Thuần (Đầu Gan · Đít Nóng · Tổng Nóng)' : (modeMeta.kind === 'TRI_ASYM' ? 'Động cơ Cải Tiến 3 Trục (Asym Đầu/Đít + Tổng Nóng)' : 'Động cơ Cải Tiến Bất Đối Xứng')} ngày ${fmtIsoVi(row.date)} (Đầu ${m.hw ? '✓ Đúng' : '✕ Trượt'} · Đít ${m.tw ? '✓ Đúng' : '✕ Trượt'}${sumBadgeText}):`
-                                                                : `Các chuỗi Đầu/Đít đạt mốc gãy hòa vốn tại ngày ${fmtIsoVi(row.date)} (Strict PIT &le; D−1 · ${dayTriggered.length} tín hiệu · Đầu ${m.hw ? '✓' : '✕'} / Đít ${m.tw ? '✓' : '✕'}):`}
+                                                                ? `${modeMeta.kind === 'TRI_PURE' ? 'Động cơ 3 Trục Thuần (Đầu Gan · Đít Nóng · Tổng Nóng)' : 'Động cơ 3 Trục Chuyên Biệt 1 Ăn 84'} ngày ${fmtIsoVi(row.date)} (Đầu ${m.hw ? '✓ Đúng' : '✕ Trượt'} · Đít ${m.tw ? '✓ Đúng' : '✕ Trượt'}${sumBadgeText}):`
+                                                                : `Các chuỗi Đầu/Đít đạt mốc gãy hòa vốn 1:84 tại ngày ${fmtIsoVi(row.date)} (Strict PIT &le; D−1 · ${dayTriggered.length} tín hiệu · Đầu ${m.hw ? '✓' : '✕'} / Đít ${m.tw ? '✓' : '✕'}):`}
                                                         </div>
                                                         ${modeMeta?.kind === 'TRI_PURE'
                                                             ? `<div class="text-slate-600">Xếp hạng thuần thời gian 3 trục Strict-PIT: <b>Đầu gan</b> loại <b>${m.h.join(', ')}</b> · <b>Đít nóng/vừa về</b> loại <b>${m.t.join(', ')}</b> · <b class="text-amber-800">Tổng nóng (EMA7−EMA60)</b> loại <b>${(m.x || []).join(', ')}</b> (ĐB ${esc(row.sp)} có Tổng ${row.as ?? ((row.ah + row.at) % 10)}).</div>`
-                                                            : (modeMeta?.kind === 'TRI_ASYM'
-                                                                ? `<div class="text-slate-600">Xếp hạng 3 trục Strict-PIT: <b>Đầu Asym</b> loại <b>${m.h.join(', ')}</b> · <b>Đít Asym</b> loại <b>${m.t.join(', ')}</b> · <b class="text-amber-800">Tổng nóng (EMA7−EMA60)</b> loại <b>${(m.x || []).join(', ')}</b> (ĐB ${esc(row.sp)} có Tổng ${row.as ?? ((row.ah + row.at) % 10)}).</div>`
-                                                                : (modeMeta?.kind === 'ASYM'
-                                                                    ? `<div class="text-slate-600">Xếp hạng bất đối xứng Strict-PIT: <b>Đầu</b> (Bayes v2 + Chuỗi L=3 + loại Gan) loại <b>${m.h.join(', ')}</b> · <b>Đít</b> (Bayes v2 + Chuỗi L=3 + loại Nóng/Lặp ngắn) loại <b>${m.t.join(', ')}</b>.</div>`
-                                                                    : (dayTriggered.length === 0
-                                                                        ? '<div class="text-slate-400 italic">Không có chuỗi nào đạt mốc gãy &amp; cỡ mẫu tối thiểu của chế độ này.</div>'
-                                                                        : `<div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                                                                            ${dayTriggered.map(t => {
-                                                                                const [L, side, digit, cont, tot] = t;
-                                                                                const br = ((1 - cont / tot) * 100).toFixed(1);
-                                                                                const hitThis = (side === 0 && digit === row.ah) || (side === 1 && digit === row.at);
-                                                                                return `<span class="rounded-lg border px-2 py-0.5 ${hitThis ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-slate-50 text-slate-700 border-slate-200'}"><b>${L}N</b> ${side === 0 ? 'Đầu' : 'Đít'} ${esc(pxMap(L, side))}→<b>${digit}</b> (${cont}/${tot} · gãy ${br}%)${hitThis ? ' ✕' : ''}</span>`;
-                                                                            }).join('')}
-                                                                          </div>`)))}
+                                                            : (modeMeta?.kind === 'TRI_184'
+                                                                ? `<div class="text-slate-600">Xếp hạng 3 trục 1:84 Strict-PIT: <b>Đầu</b> loại <b>${m.h.join(', ')}</b> · <b>Đít</b> loại <b>${m.t.join(', ')}</b> · <b class="text-amber-800">Tổng nóng (EMA7−EMA60)</b> loại <b>${(m.x || []).join(', ')}</b>${(m.b || []).length ? ` · <b class="text-violet-800">Cắt Bayes 20:</b> <b>${m.b.join(', ')}</b>` : ''} · Biên tách 3 trục: <b>${row.cv ?? '—'}</b> (mốc Top 50%: <b>${row.cvQ ?? '—'}</b>) · ĐB ${esc(row.sp)} có Tổng ${row.as ?? ((row.ah + row.at) % 10)}.</div>`
+                                                                : (dayTriggered.length === 0
+                                                                    ? '<div class="text-slate-400 italic">Không có chuỗi nào đạt mốc gãy &amp; cỡ mẫu tối thiểu của chế độ này.</div>'
+                                                                    : `<div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                                                                        ${dayTriggered.map(t => {
+                                                                            const [L, side, digit, cont, tot] = t;
+                                                                            const br = ((1 - cont / tot) * 100).toFixed(1);
+                                                                            const hitThis = (side === 0 && digit === row.ah) || (side === 1 && digit === row.at);
+                                                                            return `<span class="rounded-lg border px-2 py-0.5 ${hitThis ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-slate-50 text-slate-700 border-slate-200'}"><b>${L}N</b> ${side === 0 ? 'Đầu' : 'Đít'} ${esc(pxMap(L, side))}→<b>${digit}</b> (${cont}/${tot} · gãy ${br}%)${hitThis ? ' ✕' : ''}</span>`;
+                                                                        }).join('')}
+                                                                      </div>`))}
                                                     </div>
                                                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                                         <div class="rounded-xl border border-rose-200 bg-white p-3 space-y-1.5">
@@ -923,6 +939,7 @@
                                             <span class="text-slate-300 mx-1">|</span>
                                             <span class="text-purple-700 font-bold">Đít:</span> ${m.t.length ? m.t.join(',') : '—'}
                                             ${(m.x || []).length ? `<span class="text-slate-300 mx-1">|</span><span class="text-amber-700 font-bold">Tổng:</span> ${m.x.join(',')}` : ''}
+                                            ${(m.b || []).length ? `<span class="text-slate-300 mx-1">|</span><span class="text-violet-700 font-bold">B20:</span> ${m.b.join(',')}` : ''}
                                         </td>
                                         <td class="py-2.5 px-2 text-center font-mono whitespace-nowrap">
                                             <span class="text-rose-700 font-bold">${m.e}s</span> <span class="text-slate-400">/</span> <b class="text-emerald-800">${m.k}s</b>
@@ -998,6 +1015,7 @@
                             <span class="font-black text-white">${esc(r.special)}</span>
                             <span class="text-[10px] text-blue-300">Đ${r.head}</span>
                             <span class="text-[10px] text-purple-300">T${r.tail}</span>
+                            <span class="text-[10px] text-amber-300">S${r.sum ?? ((r.head + r.tail) % 10)}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -1136,6 +1154,9 @@
             const json = await res.json();
             if (!json || !json.success) throw new Error(json?.error || 'Không tải được dữ liệu chuỗi Đầu/Đít');
             state.data = json;
+            if (json.defaultModeId && json.today?.modes?.[json.defaultModeId]) {
+                state.activeMode = json.defaultModeId;
+            }
             applyPreset('2026');
             render();
         } catch (err) {
