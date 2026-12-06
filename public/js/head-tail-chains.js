@@ -116,12 +116,27 @@
         const asc = [...filteredDesc].reverse();
         let played = 0, skippedLow = 0, skippedFull = 0, wins = 0, losses = 0;
         let stakeSum = 0, pay84Sum = 0, pay99Sum = 0, exclSum = 0, expWinSum = 0, expVarSum = 0;
+        let hAct = 0, hPass = 0, hExp = 0, hVar = 0;
+        let tAct = 0, tPass = 0, tExp = 0, tVar = 0;
         let cum84 = 0, peak84 = 0, maxDD84 = 0;
         let curW = 0, maxW = 0, curL = 0, maxL = 0;
         const cumMap = new Map();
 
         for (const r of asc) {
             const m = r.m?.[modeId];
+            if (m) {
+                const eH = (m.h || []).length, eT = (m.t || []).length;
+                if (eH > 0 && eH < 10) {
+                    const eh = (10 - eH) / 10;
+                    hAct++; hExp += eh; hVar += eh * (1 - eh);
+                    if (m.hw !== false) hPass++;
+                }
+                if (eT > 0 && eT < 10) {
+                    const et = (10 - eT) / 10;
+                    tAct++; tExp += et; tVar += et * (1 - et);
+                    if (m.tw !== false) tPass++;
+                }
+            }
             if (m && m.played) {
                 played++;
                 stakeSum += m.s;
@@ -159,6 +174,10 @@
         const roi84 = stakeSum > 0 ? (prof84 / stakeSum) * 100 : 0;
         const prof99 = pay99Sum - stakeSum;
         const roi99 = stakeSum > 0 ? (prof99 / stakeSum) * 100 : 0;
+        const headRate = hAct ? (hPass / hAct) * 100 : 0;
+        const headExpRate = hAct ? (hExp / hAct) * 100 : 0;
+        const tailRate = tAct ? (tPass / tAct) * 100 : 0;
+        const tailExpRate = tAct ? (tExp / tAct) * 100 : 0;
 
         return {
             rows: filteredDesc,
@@ -174,6 +193,12 @@
                 expWinRate: Number(expWinRate.toFixed(2)),
                 liftPct: Number((winRate - expWinRate).toFixed(2)),
                 zScore: Number(zScore.toFixed(2)),
+                headRate: Number(headRate.toFixed(1)),
+                headExpRate: Number(headExpRate.toFixed(1)),
+                headLift: Number((headRate - headExpRate).toFixed(2)),
+                tailRate: Number(tailRate.toFixed(1)),
+                tailExpRate: Number(tailExpRate.toFixed(1)),
+                tailLift: Number((tailRate - tailExpRate).toFixed(2)),
                 avgExcl: played ? Number((exclSum / played).toFixed(1)) : 0,
                 avgPlay: played ? Number((stakeSum / played).toFixed(1)) : 0,
                 stakeSum: Math.round(stakeSum),
@@ -451,6 +476,16 @@
                                 <div class="font-black text-rose-700">${s15.maxLossStreak} kỳ / <span class="text-emerald-700">${s15.maxWinStreak} kỳ</span></div>
                                 <div class="text-[10px] text-slate-500">TB loại ${s15.avgExcl}s · Đánh ${s15.avgPlayNums}s</div>
                             </div>
+                            <div class="rounded-xl bg-blue-50/50 border border-blue-200 p-2.5">
+                                <div class="font-sans text-[10px] font-bold text-blue-700 uppercase">ĐẦU riêng loại đúng (15Y)</div>
+                                <div class="font-black ${(s15.headOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.headOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s15.headOnly?.expectedRate ?? 0}%</span></div>
+                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s15.headOnly?.liftPct || 0, true, 2)} · z=${s15.headOnly?.zScore ?? 0}</div>
+                            </div>
+                            <div class="rounded-xl bg-purple-50/50 border border-purple-200 p-2.5">
+                                <div class="font-sans text-[10px] font-bold text-purple-700 uppercase">ĐÍT riêng loại đúng (15Y)</div>
+                                <div class="font-black ${(s15.tailOnly?.liftPct || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s15.tailOnly?.passRate ?? 0}% <span class="text-[10px] text-slate-400">/ ${s15.tailOnly?.expectedRate ?? 0}%</span></div>
+                                <div class="text-[10px] text-slate-600">Lift ${fmtPct(s15.tailOnly?.liftPct || 0, true, 2)} · z=${s15.tailOnly?.zScore ?? 0}</div>
+                            </div>
                         </div>
 
                         <div class="rounded-xl border border-slate-200 bg-white p-3">
@@ -481,11 +516,11 @@
                     </div>
                 </div>
 
-                <!-- 5-MODE COMPARISON TABLE (15Y + 2026) -->
+                <!-- 7-MODE COMPARISON TABLE (15Y + 2026 + HEAD/TAIL SPLIT) -->
                 <div class="border-t border-slate-200 bg-slate-50/40">
                     <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-800">
                         <i class="bi bi-table text-indigo-600 mr-1"></i>
-                        So Sánh 5 Chế Độ Loại Trừ Chuỗi Đầu/Đít — Strict PIT 15 Năm (2012–2026) &amp; Năm 2026 (Bỏ qua ngày loại &lt; 19 số)
+                        So Sánh 7 Chế Độ Loại Trừ (Chuỗi Thuần 3–6N vs Cải Tiến Bất Đối Xứng) — Strict PIT 15 Năm &amp; Tách ĐẦU Riêng / ĐÍT Riêng
                     </div>
                     <div class="overflow-x-auto custom-scrollbar">
                         <table class="bm-table w-full text-left border-collapse text-xs">
@@ -493,26 +528,31 @@
                                 <tr class="bg-white border-b border-slate-200 text-slate-500">
                                     <th class="py-2 pl-4 pr-2">Chế độ loại trừ</th>
                                     <th class="py-2 px-2 text-center">15Y Vào lệnh</th>
-                                    <th class="py-2 px-2 text-center">TB Loại / Đánh</th>
-                                    <th class="py-2 px-2 text-center">15Y Loại đúng vs NN (z)</th>
+                                    <th class="py-2 px-2 text-center">ĐẦU / ĐÍT riêng (Lift)</th>
+                                    <th class="py-2 px-2 text-center">15Y Gộp Đúng vs NN (z)</th>
                                     <th class="py-2 px-2 text-right">15Y Lãi/Lỗ 1:84 (ROI)</th>
                                     <th class="py-2 px-2 text-center">15Y ROI 1:99</th>
-                                    <th class="py-2 pl-2 pr-4 text-right">2026 (Kỳ · Đúng% · ROI 1:84)</th>
+                                    <th class="py-2 pl-2 pr-4 text-right">2026 (Kỳ · ROI 1:84 / 1:99)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 ${(d.comparisonSummary || []).map(row => {
                                     const a = row.stats15Y, b = row.stats2026;
                                     const isSel = row.id === state.activeMode;
+                                    const isAsym = row.id.startsWith('asym_');
                                     return `
-                                        <tr class="${isSel ? 'bg-indigo-50/60 font-semibold' : 'hover:bg-slate-50/70'} cursor-pointer" data-mode-id="${esc(row.id)}">
+                                        <tr class="${isSel ? 'bg-indigo-50/70 font-semibold' : (isAsym ? 'bg-emerald-50/25 hover:bg-emerald-50/45' : 'hover:bg-slate-50/70')} cursor-pointer" data-mode-id="${esc(row.id)}">
                                             <td class="py-2 pl-4 pr-2 font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.name)}</td>
-                                            <td class="py-2 px-2 text-center font-mono">${a.playedDays}/${a.totalDays} <span class="text-[10px] text-slate-400">(${a.coveragePct}%)</span></td>
-                                            <td class="py-2 px-2 text-center font-mono">${a.avgExcl}s / <b>${a.avgPlayNums}s</b></td>
+                                            <td class="py-2 px-2 text-center font-mono">${a.playedDays}/${a.totalDays} <span class="text-[10px] text-slate-400">(${a.avgPlayNums}s)</span></td>
+                                            <td class="py-2 px-2 text-center font-mono text-[11px]">
+                                                <span class="${(a.headOnly?.liftPct || 0) >= 0 ? 'text-blue-700' : 'text-rose-600'} font-bold">Đ:${fmtPct(a.headOnly?.liftPct || 0, true, 2)}</span>
+                                                <span class="text-slate-300 mx-0.5">/</span>
+                                                <span class="${(a.tailOnly?.liftPct || 0) >= 0 ? 'text-purple-700' : 'text-rose-600'} font-bold">T:${fmtPct(a.tailOnly?.liftPct || 0, true, 2)}</span>
+                                            </td>
                                             <td class="py-2 px-2 text-center font-mono"><b>${a.winRate}%</b> vs ${a.expectedWinRate}% <span class="text-[10px] ${a.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">(${fmtPct(a.liftPct, true, 2)}, z=${a.zScore})</span></td>
                                             <td class="py-2 px-2 text-right font-mono font-black ${a.profit84M >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtM(a.profit84M, true)} (${fmtPct(a.roi84, true)})</td>
-                                            <td class="py-2 px-2 text-center font-mono font-bold ${a.roi99 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(a.roi99, true)}</td>
-                                            <td class="py-2 pl-2 pr-4 text-right font-mono">${b.playedDays}k · ${b.winRate}% · <b class="${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(b.roi84, true)}</b></td>
+                                            <td class="py-2 px-2 text-center font-mono font-black ${a.roi99 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(a.roi99, true)}</td>
+                                            <td class="py-2 pl-2 pr-4 text-right font-mono">${b.playedDays}k · <b class="${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(b.roi84, true)}</b> / <span class="${b.roi99 >= 0 ? 'text-emerald-700' : 'text-rose-600'} font-bold">${fmtPct(b.roi99, true)}</span></td>
                                         </tr>
                                     `;
                                 }).join('')}
@@ -687,7 +727,7 @@
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Loại đúng vs NN</div>
                             <div class="font-mono text-sm font-black ${summary.liftPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${summary.winRate}% <span class="text-[10px] text-slate-400">/ ${summary.expWinRate}%</span></div>
-                            <div class="text-[10px] font-mono text-slate-500">Lift ${fmtPct(summary.liftPct, true, 2)} · z=${summary.zScore}</div>
+                            <div class="text-[10px] font-mono text-slate-500">Đ:${summary.headRate}%(${fmtPct(summary.headLift, true, 1)}) · T:${summary.tailRate}%(${fmtPct(summary.tailLift, true, 1)})</div>
                         </div>
                         <div class="rounded-xl border border-slate-200 bg-white p-2.5">
                             <div class="text-[10px] font-bold uppercase text-slate-400">TB Loại / Đánh</div>
@@ -765,18 +805,22 @@
                                                     <div class="rounded-xl border border-slate-200 bg-white p-3">
                                                         <div class="font-black text-slate-800 mb-1.5">
                                                             <i class="bi bi-diagram-2-fill text-indigo-600 mr-1"></i>
-                                                            Các chuỗi Đầu/Đít đạt mốc gãy hòa vốn tại ngày ${fmtIsoVi(row.date)} (Strict PIT &le; D−1 · ${dayTriggered.length} tín hiệu):
+                                                            ${modeMeta?.kind === 'ASYM'
+                                                                ? `Động cơ Cải Tiến Bất Đối Xứng ngày ${fmtIsoVi(row.date)} (Đầu ${m.hw ? '✓ Đúng' : '✕ Trượt'} · Đít ${m.tw ? '✓ Đúng' : '✕ Trượt'}):`
+                                                                : `Các chuỗi Đầu/Đít đạt mốc gãy hòa vốn tại ngày ${fmtIsoVi(row.date)} (Strict PIT &le; D−1 · ${dayTriggered.length} tín hiệu · Đầu ${m.hw ? '✓' : '✕'} / Đít ${m.tw ? '✓' : '✕'}):`}
                                                         </div>
-                                                        ${dayTriggered.length === 0
-                                                            ? '<div class="text-slate-400 italic">Không có chuỗi nào đạt mốc gãy &amp; cỡ mẫu tối thiểu của chế độ này.</div>'
-                                                            : `<div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                                                                ${dayTriggered.map(t => {
-                                                                    const [L, side, digit, cont, tot] = t;
-                                                                    const br = ((1 - cont / tot) * 100).toFixed(1);
-                                                                    const hitThis = (side === 0 && digit === row.ah) || (side === 1 && digit === row.at);
-                                                                    return `<span class="rounded-lg border px-2 py-0.5 ${hitThis ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-slate-50 text-slate-700 border-slate-200'}"><b>${L}N</b> ${side === 0 ? 'Đầu' : 'Đít'} ${esc(pxMap(L, side))}→<b>${digit}</b> (${cont}/${tot} · gãy ${br}%)${hitThis ? ' ✕' : ''}</span>`;
-                                                                }).join('')}
-                                                              </div>`}
+                                                        ${modeMeta?.kind === 'ASYM'
+                                                            ? `<div class="text-slate-600">Xếp hạng bất đối xứng Strict-PIT: <b>Đầu</b> (Bayes v2 + Chuỗi L=3 + loại Gan) loại <b>${m.h.join(', ')}</b> · <b>Đít</b> (Bayes v2 + Chuỗi L=3 + loại Nóng/Lặp ngắn) loại <b>${m.t.join(', ')}</b>.</div>`
+                                                            : (dayTriggered.length === 0
+                                                                ? '<div class="text-slate-400 italic">Không có chuỗi nào đạt mốc gãy &amp; cỡ mẫu tối thiểu của chế độ này.</div>'
+                                                                : `<div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                                                                    ${dayTriggered.map(t => {
+                                                                        const [L, side, digit, cont, tot] = t;
+                                                                        const br = ((1 - cont / tot) * 100).toFixed(1);
+                                                                        const hitThis = (side === 0 && digit === row.ah) || (side === 1 && digit === row.at);
+                                                                        return `<span class="rounded-lg border px-2 py-0.5 ${hitThis ? 'bg-rose-600 text-white border-rose-700 font-black' : 'bg-slate-50 text-slate-700 border-slate-200'}"><b>${L}N</b> ${side === 0 ? 'Đầu' : 'Đít'} ${esc(pxMap(L, side))}→<b>${digit}</b> (${cont}/${tot} · gãy ${br}%)${hitThis ? ' ✕' : ''}</span>`;
+                                                                    }).join('')}
+                                                                  </div>`)}
                                                     </div>
                                                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                                         <div class="rounded-xl border border-rose-200 bg-white p-3 space-y-1.5">
