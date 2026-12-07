@@ -194,23 +194,30 @@
         const allocs = mode.allocations || [];
         if (!allocs.length) return '<span class="text-xs text-slate-400 italic">Không có số nào</span>';
         const sc = state.budgetScale;
-        const isLayered = mode.sizing === 'CORE_SAT_70_30';
+        const isPyramid = mode.sizing === 'PYRAMID_3TIER';
+        const isLayered = mode.sizing === 'CORE_SAT_70_30' || isPyramid;
         const isFixed = mode.sizing === 'FIXED_BUDGET' || isLayered;
         return `<div class="flex flex-wrap gap-1.5">${allocs.map(a => {
-            const isCore = a.tier === 'CORE';
-            const cls = isLayered
-                ? (isCore ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs' : 'bg-teal-50 text-teal-900 border-teal-300')
-                : 'bg-white text-emerald-900 border-emerald-300';
-            const tag = isLayered ? (isCore ? 'LÕI' : 'LÓT') : '';
+            const isCore = a.tier === 'CORE', isSat = a.tier === 'SAT';
+            let cls = 'bg-white text-emerald-900 border-emerald-300';
+            let pillCls = 'bg-emerald-100 text-emerald-800';
+            let tag = '';
+            if (isLayered) {
+                if (isCore) { cls = 'bg-emerald-700 text-white border-emerald-800 shadow-xs'; pillCls = 'bg-emerald-900/50 text-amber-200'; tag = 'LÕI'; }
+                else if (isSat) { cls = 'bg-teal-50 text-teal-900 border-teal-300'; pillCls = 'bg-teal-100 text-teal-900'; tag = isPyramid ? 'VT' : 'LÓT'; }
+                else { cls = 'bg-sky-50 text-sky-900 border-sky-300'; pillCls = 'bg-sky-100 text-sky-900'; tag = 'ĐỆM'; }
+            }
             const stText = fmtM(a.stakeM, false, isFixed ? sc : 1.0);
-            return `<span class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-black ${cls}">${esc(a.num)}${tag ? `<span class="text-[9px] opacity-80">${tag}</span>` : ''}<span class="rounded px-1 py-0.2 text-[10px] ${isLayered && isCore ? 'bg-emerald-900/50 text-amber-200' : 'bg-emerald-100 text-emerald-800'}">${stText}</span></span>`;
+            return `<span class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-black ${cls}" title="Trúng số ${a.num}: lãi ròng ${fmtM(a.winProfit84M, true, isFixed ? sc : 1.0)}">${esc(a.num)}${tag ? `<span class="text-[9px] opacity-80">${tag}</span>` : ''}<span class="rounded px-1 py-0.2 text-[10px] ${pillCls}">${stText}</span></span>`;
         }).join('')}</div>`;
     }
 
-    function renderMatrix10x10(exclHeads, exclTails, exclSums, exclExtra, coreNums) {
+    function renderMatrix10x10(exclHeads, exclTails, exclSums, exclExtra, coreNums, satNums = [], bufNums = [], isPyramid = false) {
         const hS = new Set(exclHeads || []), tS = new Set(exclTails || []), sS = new Set(exclSums || []);
         const bS = new Set((exclExtra || []).map(x => pad2(x)));
         const cS = new Set((coreNums || []).map(x => pad2(x)));
+        const vS = new Set((satNums || []).map(x => pad2(x)));
+        const dS = new Set((bufNums || []).map(x => pad2(x)));
         const hasCore = cS.size > 0;
         return `
             <div class="overflow-x-auto custom-scrollbar">
@@ -218,26 +225,33 @@
                     <thead>
                         <tr>
                             <th class="p-1 text-[10px] font-sans text-slate-400">Đầu\\Đít</th>
-                            ${Array.from({ length: 10 }, (_, t) => `<th class="p-1 ${tS.has(t) ? 'bg-rose-100 text-rose-700 rounded-t-md font-black' : 'text-slate-500'}">Đít ${t}${tS.has(t) ? ' ✕' : ''}</th>`).join('')}
+                            ${Array.from({ length: 10 }, (_, t) => `<th class="p-1 ${!isPyramid && tS.has(t) ? 'bg-rose-100 text-rose-700 rounded-t-md font-black' : 'text-slate-500'}">Đít ${t}${!isPyramid && tS.has(t) ? ' ✕' : ''}</th>`).join('')}
                         </tr>
                     </thead>
                     <tbody>
                         ${Array.from({ length: 10 }, (_, h) => `
                             <tr>
-                                <th class="p-1 text-left whitespace-nowrap ${hS.has(h) ? 'bg-rose-100 text-rose-700 rounded-l-md font-black' : 'text-slate-600'}">Đầu ${h}${hS.has(h) ? ' ✕' : ''}</th>
+                                <th class="p-1 text-left whitespace-nowrap ${!isPyramid && hS.has(h) ? 'bg-rose-100 text-rose-700 rounded-l-md font-black' : 'text-slate-600'}">Đầu ${h}${!isPyramid && hS.has(h) ? ' ✕' : ''}</th>
                                 ${Array.from({ length: 10 }, (_, t) => {
                                     const num = `${h}${t}`, sum = (h + t) % 10;
-                                    const exHT = hS.has(h) || tS.has(t);
-                                    const exS = !exHT && sS.has(sum);
-                                    const exB = !exHT && !exS && bS.has(num);
                                     let cls = 'bg-emerald-50 text-emerald-900 border-emerald-300 font-black';
                                     let tip = '';
-                                    if (exHT) cls = 'bg-rose-50 text-rose-400 border-rose-200 line-through';
-                                    else if (exS) { cls = 'bg-amber-50 text-amber-700 border-amber-300 line-through font-bold'; tip = ` title="Loại bởi trục Tổng nóng ${sum}"`; }
-                                    else if (exB) { cls = 'bg-violet-50 text-violet-700 border-violet-300 line-through font-bold'; tip = ' title="Cắt riêng bởi Top 20 Bayes v2"'; }
-                                    else if (hasCore) {
-                                        if (cS.has(num)) { cls = 'bg-emerald-600 text-white border-emerald-700 font-black shadow-xs'; tip = ' title="Tầng LÕI (70% ngân sách)"'; }
-                                        else { cls = 'bg-teal-50 text-teal-900 border-teal-300 font-bold'; tip = ' title="Tầng LÓT (30% ngân sách)"'; }
+                                    if (isPyramid) {
+                                        if (cS.has(num)) { cls = 'bg-emerald-700 text-white border-emerald-800 font-black shadow-xs'; tip = ' title="Tầng 1 LÕI"'; }
+                                        else if (vS.has(num)) { cls = 'bg-teal-100 text-teal-950 border-teal-400 font-black'; tip = ' title="Tầng 2 VỆ TINH"'; }
+                                        else if (dS.has(num)) { cls = 'bg-sky-100 text-sky-900 border-sky-300 font-bold'; tip = ' title="Tầng 3 ĐỆM LÃI"'; }
+                                        else cls = 'bg-rose-50/70 text-rose-300 border-rose-100 line-through';
+                                    } else {
+                                        const exHT = hS.has(h) || tS.has(t);
+                                        const exS = !exHT && sS.has(sum);
+                                        const exB = !exHT && !exS && bS.has(num);
+                                        if (exHT) cls = 'bg-rose-50 text-rose-400 border-rose-200 line-through';
+                                        else if (exS) { cls = 'bg-amber-50 text-amber-700 border-amber-300 line-through font-bold'; tip = ` title="Loại bởi trục Tổng nóng ${sum}"`; }
+                                        else if (exB) { cls = 'bg-violet-50 text-violet-700 border-violet-300 line-through font-bold'; tip = ' title="Cắt riêng bởi Top 20 Bayes v2"'; }
+                                        else if (hasCore) {
+                                            if (cS.has(num)) { cls = 'bg-emerald-600 text-white border-emerald-700 font-black shadow-xs'; tip = ' title="Tầng LÕI (70% ngân sách)"'; }
+                                            else { cls = 'bg-teal-50 text-teal-900 border-teal-300 font-bold'; tip = ' title="Tầng LÓT (30% ngân sách)"'; }
+                                        }
                                     }
                                     return `<td class="p-0.5"><span${tip} class="inline-flex w-full items-center justify-center rounded py-1 border ${cls}">${num}</span></td>`;
                                 }).join('')}
@@ -326,7 +340,8 @@
         if (!mode) return '';
         const conv = d.today?.conviction || {};
         const hotSums = d.today?.hotSumsRanking || [];
-        const isLayered = mode.sizing === 'CORE_SAT_70_30';
+        const isPyramid = mode.sizing === 'PYRAMID_3TIER';
+        const isLayered = mode.sizing === 'CORE_SAT_70_30' || isPyramid;
         const isFixed = mode.sizing === 'FIXED_BUDGET' || isLayered;
         const sc = isFixed ? state.budgetScale : 1.0;
         const s20 = mode.stats20Y || {};
@@ -413,8 +428,8 @@
                         </div>
                         <div class="rounded-lg bg-white border border-slate-200 p-2.5">
                             <div class="text-[10px] font-bold text-slate-500">Nếu Trúng Hôm Nay</div>
-                            <div class="font-mono text-sm font-black text-emerald-700">${mode.betCount ? fmtM(mode.profitIfWin84M, true, sc) : '0M'}</div>
-                            <div class="text-[10px] text-slate-400 font-mono">Vốn ${fmtM(mode.dailyStakeM, false, sc)} (${mode.betCount}s)</div>
+                            <div class="font-mono text-sm font-black text-emerald-700">${mode.betCount ? (mode.minProfitIfWin84M !== mode.profitIfWin84M ? `${fmtM(mode.minProfitIfWin84M, true, sc)}→${fmtM(mode.profitIfWin84M, true, sc)}` : fmtM(mode.profitIfWin84M, true, sc)) : '0M'}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">Vốn ${fmtM(mode.dailyStakeM, false, sc)} (${mode.betCount}s${mode.minProfitIfWin84M > 0 ? ' · 100% lãi' : ''})</div>
                         </div>
                     </div>
                 </div>
@@ -429,7 +444,7 @@
                                     <i class="bi bi-cash-coin mr-1"></i>Dàn Số Đánh &amp; Phân Bổ Tiền (${mode.betCount} số · ${fmtM(mode.dailyStakeM, false, sc)})
                                 </div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">
-                                    ${isLayered ? '70% ngân sách vào LÕI (xanh đậm) + 30% vào LÓT (xanh ngọc) · trần ' + fmtM(3.5, false, sc) + '/số' : (isFixed ? 'Chia đều ngân sách cố định · trần ' + fmtM(3.5, false, sc) + '/số' : 'Đánh phẳng 1M/số (1 Ăn 84)')}
+                                    ${isPyramid ? `Kim Tự Tháp 3 Tầng (${(mode.coreNums || []).length} LÕI đậm · ${(mode.satNums || []).length} VT ngọc · ${(mode.bufNums || []).length} ĐỆM xanh trời) — 100% số trúng đều LÃI RÒNG ${fmtM(mode.minProfitIfWin84M, true, sc)} → ${fmtM(mode.profitIfWin84M, true, sc)}!` : (isLayered ? '70% ngân sách vào LÕI (xanh đậm) + 30% vào LÓT (xanh ngọc) · trần ' + fmtM(3.5, false, sc) + '/số' : (isFixed ? 'Chia đều ngân sách cố định · trần ' + fmtM(3.5, false, sc) + '/số' : 'Đánh phẳng 1M/số (1 Ăn 84)'))}
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
@@ -510,14 +525,12 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div class="text-xs font-black text-slate-800"><i class="bi bi-grid-3x3-gap-fill mr-1 text-emerald-600"></i>Ma Trận 100 Số Đề (00–99) — Kỳ ${fmtIsoVi(d.targetDate)}</div>
                         <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold">
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-emerald-600"></span>${isLayered ? 'LÕI 70%' : 'Số Đánh'}</span>
-                            ${isLayered ? '<span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-teal-200 border border-teal-400"></span>LÓT 30%</span>' : ''}
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-rose-100 border border-rose-300"></span>Loại Đầu/Đít</span>
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-amber-100 border border-amber-400"></span>Loại Tổng Nóng</span>
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-violet-100 border border-violet-400"></span>Cắt Bayes 20</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-emerald-700"></span>${isPyramid ? 'T1 LÕI' : (isLayered ? 'LÕI 70%' : 'Số Đánh')}</span>
+                            ${isPyramid ? '<span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-teal-200 border border-teal-500"></span>T2 VỆ TINH</span><span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-sky-100 border border-sky-400"></span>T3 ĐỆM LÃI</span>' : (isLayered ? '<span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-teal-200 border border-teal-400"></span>LÓT 30%</span>' : '')}
+                            ${!isPyramid ? '<span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-rose-100 border border-rose-300"></span>Loại Đầu/Đít</span><span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-amber-100 border border-amber-400"></span>Loại Tổng Nóng</span><span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-violet-100 border border-violet-400"></span>Cắt Bayes 20</span>' : '<span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-rose-50 border border-rose-200"></span>Số Loại (' + mode.excludedCount + 's)</span>'}
                         </div>
                     </div>
-                    ${renderMatrix10x10(mode.excludedHeads, mode.excludedTails, mode.excludedSums, mode.excludedExtraNums, mode.coreNums)}
+                    ${renderMatrix10x10(mode.excludedHeads, mode.excludedTails, mode.excludedSums, mode.excludedExtraNums, mode.coreNums, mode.satNums, mode.bufNums, isPyramid)}
                 </div>
             </section>
         `;
@@ -529,8 +542,8 @@
             <section class="bm-card overflow-hidden">
                 <div class="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/70">
                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">2. Bảng So Sánh Kiểm Toán 20 Năm Strict PIT (2007–2026 · 7.181 Kỳ)</div>
-                    <h2 class="text-lg font-black text-slate-900 mt-0.5">Toàn Bộ 6 Kiến Trúc Đề 3 Trục — Chuyên Biệt Tỷ Lệ 1 Ăn 84</h2>
-                    <p class="text-xs text-slate-600 mt-1">Tất cả 6 chế độ đều đã vượt <strong>80/80 vòng Hoán vị thời gian</strong> và có <strong>z ≈ 0</strong> trên 40 vòng ngẫu nhiên i.i.d. Bấm vào dòng bất kỳ để chuyển nhanh sang chế độ đó.</p>
+                    <h2 class="text-lg font-black text-slate-900 mt-0.5">Toàn Bộ ${(rows || []).length} Kiến Trúc Đề 3 Trục (Dàn Chặt 3.5s → Tháp Mở Rộng 24s) — 1 Ăn 84</h2>
+                    <p class="text-xs text-slate-600 mt-1">Tất cả ${(rows || []).length} chế độ đều vượt <strong>80/80 vòng Hoán vị thời gian</strong> và có <strong>z ≈ 0</strong> trên 40 vòng ngẫu nhiên i.i.d. Các chế độ <strong>Tháp Mở Rộng 12s–24s</strong> phân tầng 3 lớp sao cho <strong>100% số trúng đều có lãi ròng</strong>. Bấm vào dòng bất kỳ để chuyển chế độ.</p>
                 </div>
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="bm-table w-full text-left border-collapse text-xs">
@@ -552,7 +565,7 @@
                             ${rows.map(r => {
                                 const s20 = r.stats20Y || {}, s26 = r.stats2026 || {};
                                 const active = r.id === state.activeMode;
-                                const isFixed = r.sizing === 'FIXED_BUDGET' || r.sizing === 'CORE_SAT_70_30';
+                                const isFixed = r.sizing === 'FIXED_BUDGET' || r.sizing === 'CORE_SAT_70_30' || r.sizing === 'PYRAMID_3TIER';
                                 const sc = isFixed ? state.budgetScale : 1.0;
                                 return `
                                     <tr data-action="set-mode" data-mode="${esc(r.id)}" class="cursor-pointer transition ${active ? 'bg-emerald-50/80 font-semibold' : 'hover:bg-slate-50'}">
@@ -588,7 +601,7 @@
         const s20 = mode.stats20Y || {};
         const years = s20.yearlyBreakdown || [];
         const months = s20.recent36Months || [];
-        const isFixed = mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30';
+        const isFixed = mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30' || mode.sizing === 'PYRAMID_3TIER';
         const sc = isFixed ? state.budgetScale : 1.0;
 
         return `
@@ -659,7 +672,7 @@
 
     function renderLedger(d) {
         const mode = d.today?.modes?.[state.activeMode];
-        const isFixed = mode && (mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30');
+        const isFixed = mode && (mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30' || mode.sizing === 'PYRAMID_3TIER');
         const sc = isFixed ? state.budgetScale : 1.0;
         const { rows, cumMap, summary } = computeFilteredLedger();
         const visibleRows = state.showAllRows ? rows : rows.slice(0, 90);
@@ -756,14 +769,26 @@
                                     : (m.w ? 'bg-emerald-50/45 hover:bg-emerald-50/80' : 'hover:bg-slate-50');
                                 let detailHtml = '';
                                 if (isOpen) {
-                                    const { excluded, bet } = expandNumbers(m.h, m.t, m.x, m.b);
+                                    let excluded, bet;
+                                    if (Array.isArray(m.bt)) {
+                                        bet = m.bt;
+                                        const bs = new Set(bet);
+                                        excluded = [];
+                                        for (let n = 0; n < 100; n++) { const s = pad2(n); if (!bs.has(s)) excluded.push(s); }
+                                    } else {
+                                        ({ excluded, bet } = expandNumbers(m.h, m.t, m.x, m.b));
+                                    }
                                     const coreSet = new Set(m.c || []);
+                                    const satSet = new Set(m.sv || []);
+                                    const tierDesc = satSet.size
+                                        ? ` · ${coreSet.size} LÕI + ${satSet.size} VT + ${Math.max(0, bet.length - coreSet.size - satSet.size)} ĐỆM`
+                                        : (coreSet.size ? ` · ${coreSet.size} LÕI + ${bet.length - coreSet.size} LÓT` : '');
                                     detailHtml = `
                                         <tr class="bg-slate-50/90 border-b border-slate-200">
                                             <td colspan="8" class="px-4 py-3 space-y-2.5">
                                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                                     <div class="rounded-xl border border-emerald-200 bg-white p-3">
-                                                        <div class="text-[11px] font-black text-emerald-800 mb-1.5">Dàn Số Đánh (${bet.length} số${coreSet.size ? ` · ${coreSet.size} LÕI + ${bet.length - coreSet.size} LÓT` : ''})</div>
+                                                        <div class="text-[11px] font-black text-emerald-800 mb-1.5">Dàn Số Đánh (${bet.length} số${tierDesc})</div>
                                                         ${renderNumberChips(bet, 'bg-emerald-50 text-emerald-900 border-emerald-300', r.sp, 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-amber-300')}
                                                     </div>
                                                     <div class="rounded-xl border border-rose-200 bg-white p-3">
@@ -925,7 +950,7 @@
         }
 
         const mode = state.data?.today?.modes?.[state.activeMode];
-        const isFixed = mode && (mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30');
+        const isFixed = mode && (mode.sizing === 'FIXED_BUDGET' || mode.sizing === 'CORE_SAT_70_30' || mode.sizing === 'PYRAMID_3TIER');
         const sc = isFixed ? state.budgetScale : 1.0;
 
         const copyBetBtn = root.querySelector('[data-action="copy-bet"]');
@@ -937,7 +962,12 @@
         const copyAllocBtn = root.querySelector('[data-action="copy-alloc"]');
         if (copyAllocBtn && mode) {
             copyAllocBtn.addEventListener('click', () => {
-                const txt = (mode.allocations || []).map(a => `${a.num} x ${fmtM(a.stakeM, false, sc)}${mode.sizing === 'CORE_SAT_70_30' ? (a.tier === 'CORE' ? ' [LÕI]' : ' [LÓT]') : ''}`).join(' | ');
+                const txt = (mode.allocations || []).map(a => {
+                    const tLbl = mode.sizing === 'PYRAMID_3TIER'
+                        ? (a.tier === 'CORE' ? ' [LÕI]' : (a.tier === 'SAT' ? ' [VT]' : ' [ĐỆM]'))
+                        : (mode.sizing === 'CORE_SAT_70_30' ? (a.tier === 'CORE' ? ' [LÕI]' : ' [LÓT]') : '');
+                    return `${a.num} x ${fmtM(a.stakeM, false, sc)}${tLbl}`;
+                }).join(' | ');
                 copyText(txt, 'Đã sao chép dàn số kèm tiền!');
             });
         }
