@@ -12,7 +12,8 @@
     ];
 
     const SECONDARY_NAV = [
-        { href: '/head-tail-chains', label: 'Chuỗi Đầu Đít (3–6N)', icon: 'bi-diagram-2-fill' },
+        { href: '/smooth-de-184', label: 'Đề Lợi Nhuận Đều 1:84', icon: 'bi-graph-up-arrow' },
+        { href: '/head-tail-chains', label: 'Chuỗi Đầu Đít Thuần', icon: 'bi-diagram-2-fill' },
         { href: '/daily-advisor-shadow', label: 'Shadow Thực Chiến', icon: 'bi-shield-check' },
         { href: '/statistics', label: 'Thống Kê XSMB', icon: 'bi-bar-chart-line-fill' },
         { href: '/records', label: 'Kỷ Lục Lịch Sử', icon: 'bi-award-fill' },
