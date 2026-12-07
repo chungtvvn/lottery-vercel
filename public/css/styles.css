@@ -1315,22 +1315,57 @@ body section.bg-gradient-to-br.from-slate-950 h3,
 body section.bg-gradient-to-br.from-slate-950 .text-white,
 body .bm-hero h1,
 body .bm-hero h2,
-body .bm-hero .bm-hero-title {
+body .bm-hero .bm-hero-title,
+body .bm-hero .text-white {
     color: #ffffff !important;
 }
 
 body section.bg-gradient-to-br.from-slate-950 p,
 body section.bg-gradient-to-br.from-slate-950 .text-slate-200,
 body section.bg-gradient-to-br.from-slate-950 .text-slate-300,
-body .bm-hero .bm-hero-sub {
+body .bm-hero .bm-hero-sub,
+body .bm-hero .text-slate-200,
+body .bm-hero .text-slate-300 {
     color: #cbd5e1 !important;
 }
 
 body section.bg-gradient-to-br.from-slate-950 .bg-white\/10,
-body section.bg-gradient-to-br.from-slate-950 .bg-black\/40 {
-    background: rgba(15, 23, 42, 0.52) !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-    color: #f1f5f9 !important;
+body section.bg-gradient-to-br.from-slate-950 .bg-black\/40,
+body .bm-hero .bg-white\/10,
+body .bm-hero .bg-white\/20,
+body .bm-hero .bg-black\/40 {
+    background: rgba(15, 23, 42, 0.68) !important;
+    border-color: rgba(148, 163, 184, 0.32) !important;
+    color: #f8fafc !important;
+}
+
+/* High-contrast 7-day ongoing chain cards inside .bm-hero */
+body .bm-hero .htc-day-card {
+    background: #0f172a !important;
+    border: 1px solid rgba(148, 163, 184, 0.42) !important;
+    color: #f8fafc !important;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35) !important;
+}
+body .bm-hero .htc-day-card-latest {
+    background: linear-gradient(135deg, #451a03 0%, #78350f 100%) !important;
+    border: 2px solid #fbbf24 !important;
+    color: #fef3c7 !important;
+    box-shadow: 0 6px 18px rgba(251, 191, 36, 0.25) !important;
+}
+body .bm-hero .htc-pill-head {
+    background: rgba(14, 165, 233, 0.24) !important;
+    border: 1px solid rgba(56, 189, 248, 0.55) !important;
+    color: #bae6fd !important;
+}
+body .bm-hero .htc-pill-tail {
+    background: rgba(192, 132, 252, 0.24) !important;
+    border: 1px solid rgba(216, 180, 254, 0.55) !important;
+    color: #f3e8ff !important;
+}
+body .bm-hero .htc-pill-sum {
+    background: rgba(245, 158, 11, 0.26) !important;
+    border: 1px solid rgba(251, 191, 36, 0.6) !important;
+    color: #fef08a !important;
 }
 
 /* Calm visual hierarchy: stop gratuitous shimmer animations & giant section hover glow */

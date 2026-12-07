@@ -1045,18 +1045,39 @@
                     </div>
                 </div>
 
-                <!-- RECENT 6-DAY HEAD/TAIL RIBBON -->
-                <div class="mt-4 pt-4 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
-                    <span class="text-slate-300 font-bold mr-1">7 kỳ gần nhất:</span>
-                    ${recent.map((r, idx) => `
-                        <div class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 font-mono ${idx === recent.length - 1 ? 'bg-amber-400/20 border border-amber-300/60 text-amber-200 font-black' : 'bg-white/10 border border-white/10 text-slate-200'}">
-                            <span class="text-[10px] opacity-75">${fmtIsoVi(r.date).slice(0, 5)}</span>
-                            <span class="font-black text-white">${esc(r.special)}</span>
-                            <span class="text-[10px] text-blue-300">Đ${r.head}</span>
-                            <span class="text-[10px] text-purple-300">T${r.tail}</span>
-                            <span class="text-[10px] text-amber-300">S${r.sum ?? ((r.head + r.tail) % 10)}</span>
+                <!-- RECENT 7-DAY ONGOING HEAD / TAIL / SUM CHAIN RIBBON (HIGH CONTRAST) -->
+                <div class="mt-5 pt-4 border-t border-slate-700/80 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="inline-flex items-center gap-2 font-black text-white">
+                            <i class="bi bi-calendar3-week text-amber-400"></i>
+                            <span>Chuỗi 7 kỳ gần nhất đang diễn ra (theo thứ tự thời gian):</span>
                         </div>
-                    `).join('')}
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                            <span class="htc-pill-head rounded-md px-2 py-0.5 font-bold">Đ = Đầu</span>
+                            <span class="htc-pill-tail rounded-md px-2 py-0.5 font-bold">T = Đít</span>
+                            <span class="htc-pill-sum rounded-md px-2 py-0.5 font-bold">S = Tổng</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${recent.map((r, idx) => {
+                            const isLatest = idx === recent.length - 1;
+                            const sumVal = r.sum ?? ((r.head + r.tail) % 10);
+                            return `
+                                <div class="${isLatest ? 'htc-day-card-latest' : 'htc-day-card'} inline-flex items-center gap-2 rounded-xl px-3 py-2 font-mono">
+                                    <div class="flex flex-col leading-tight">
+                                        <span class="text-[10px] font-bold ${isLatest ? 'text-amber-300' : 'text-slate-300'}">${fmtIsoVi(r.date).slice(0, 5)}${isLatest ? ' ★' : ''}</span>
+                                        <span class="text-base font-black tracking-tight ${isLatest ? 'text-amber-200' : 'text-white'}">${esc(r.special)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 text-[11px] font-black">
+                                        <span class="htc-pill-head rounded-md px-1.5 py-0.5">Đ${r.head}</span>
+                                        <span class="htc-pill-tail rounded-md px-1.5 py-0.5">T${r.tail}</span>
+                                        <span class="htc-pill-sum rounded-md px-1.5 py-0.5">S${sumVal}</span>
+                                    </div>
+                                </div>
+                                ${!isLatest ? '<i class="bi bi-arrow-right text-slate-400 text-xs font-bold"></i>' : ''}
+                            `;
+                        }).join('')}
+                    </div>
                 </div>
             </section>
 
