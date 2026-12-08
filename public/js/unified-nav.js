@@ -12,6 +12,7 @@
     ];
 
     const SECONDARY_NAV = [
+        { href: '/lo-de-portfolio', label: 'Danh Mục Lô–Đề 20N', icon: 'bi-pie-chart-fill' },
         { href: '/smooth-de-184', label: 'Đề Lợi Nhuận Đều 1:84', icon: 'bi-graph-up-arrow' },
         { href: '/head-tail-chains', label: 'Chuỗi Đầu Đít Thuần', icon: 'bi-diagram-2-fill' },
         { href: '/daily-advisor-shadow', label: 'Shadow Thực Chiến', icon: 'bi-shield-check' },

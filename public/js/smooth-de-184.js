@@ -286,11 +286,16 @@
                         </p>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
-                        <a href="/head-tail-chains" class="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-3.5 py-2 text-xs font-black text-sky-100 transition">
-                            <i class="bi bi-diagram-2-fill"></i>
-                            <span>Sang Nghiên Cứu Thuần Đầu–Đít</span>
-                            <i class="bi bi-arrow-right"></i>
-                        </a>
+                        <div class="flex flex-wrap gap-2 justify-end">
+                            <a href="/lo-de-portfolio" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/60 bg-emerald-500/25 hover:bg-emerald-500/35 px-3 py-2 text-xs font-black text-emerald-100 transition">
+                                <i class="bi bi-pie-chart-fill"></i>
+                                <span>Danh Mục Lô–Đề (18/20 Năm)</span>
+                            </a>
+                            <a href="/head-tail-chains" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-3 py-2 text-xs font-black text-sky-100 transition">
+                                <i class="bi bi-diagram-2-fill"></i>
+                                <span>Thuần Đầu–Đít</span>
+                            </a>
+                        </div>
                         <div class="rounded-xl border border-slate-600/80 bg-slate-900/80 px-3.5 py-2 text-right">
                             <div class="text-[10px] font-bold uppercase text-slate-400">Độ Tin Cậy Đa Khung Hôm Nay</div>
                             <div class="font-mono text-sm font-black ${conv.passesTop50 ? 'text-emerald-300' : (conv.passesTop65 ? 'text-amber-300' : 'text-rose-300')}">
