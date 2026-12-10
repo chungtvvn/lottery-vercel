@@ -1186,10 +1186,15 @@
                         <div class="mt-1 font-mono text-xl font-black ${st.currentType === 'W' ? 'text-emerald-800' : 'text-rose-800'}">
                             ${st.currentType === 'W' ? `THẮNG ${st.currentLen} kỳ` : (st.currentType === 'L' ? `THUA ${st.currentLen} kỳ` : 'Chưa có')}
                         </div>
-                        <div class="mt-1 text-[11px] text-slate-800 font-mono">
-                            ${simSum.recCumLossM > 0
-                                ? `Lỗ đang chờ bù (${isAuto ? 'Tự động x_t' : 'Đều 1×'}): <b class="text-rose-700">-${fmtM(simSum.recCumLossM)}</b> (bước ${simSum.recStep})`
-                                : (st.currentType === 'L' ? `Lỗ chuỗi gốc: <b class="text-rose-700">-${fmtM(st.currentLossRunStakeM, false, sc)}</b>` : `Bắt đầu từ: <b>${fmtIsoVi(st.currentStart)}</b>`)}
+                        <div class="mt-1 text-[11px] text-slate-800 font-mono space-y-0.5">
+                            <div>
+                                ${simSum.recCumLossM > 0
+                                    ? `Lỗ đang chờ bù (${isAuto ? 'Tự động x_t' : 'Đều 1×'}): <b class="text-rose-700">-${fmtM(simSum.recCumLossM)}</b> (bước ${simSum.recStep})`
+                                    : (st.currentType === 'L' ? `Lỗ chuỗi gốc: <b class="text-rose-700">-${fmtM(st.currentLossRunStakeM, false, sc)}</b>` : `Bắt đầu từ: <b>${fmtIsoVi(st.currentStart)}</b>`)}
+                            </div>
+                            <div class="text-[10px]">
+                                20Y: <b class="text-emerald-800">${s20.wins ?? 0}W</b> / <b class="text-rose-800">${s20.losses ?? 0}L</b> / <b>${s20.playedDays ?? 0}k</b>
+                            </div>
                         </div>
                     </div>
 
@@ -1197,6 +1202,7 @@
                         <div class="text-[10px] font-black uppercase text-emerald-900">Chuỗi Thắng Dài Nhất &amp; ≥ 2 Ngày</div>
                         <div class="mt-1 font-mono text-xl font-black text-emerald-800">${st.maxWinStreak ?? 0} kỳ liên tiếp</div>
                         <div class="mt-1 text-[10px] text-slate-800 font-mono leading-snug">
+                            Tổng thắng: <b class="text-emerald-800">${s20.wins ?? 0}/${s20.playedDays ?? 0}k</b> (${s20.winRate ?? 0}%)<br>
                             Chuỗi &ge;2N: <b class="text-emerald-800">${wGte2Count}/${st.totalWinRuns ?? 0}</b> (${wGte2Pct}%) · TB: <b>${st.avgWinStreak ?? 0}k</b><br>
                             Mốc max: ${fmtRangeVi(st.maxWinRange)}
                         </div>
@@ -1206,6 +1212,7 @@
                         <div class="text-[10px] font-black uppercase text-rose-900">Chuỗi Thua Dài Nhất &amp; ≥ 2 Ngày</div>
                         <div class="mt-1 font-mono text-xl font-black text-rose-800">${st.maxLossStreak ?? 0} kỳ liên tiếp</div>
                         <div class="mt-1 text-[10px] text-slate-800 font-mono leading-snug">
+                            Tổng thua: <b class="text-rose-800">${s20.losses ?? 0}/${s20.playedDays ?? 0}k</b> (${(100 - (s20.winRate ?? 0)).toFixed(1)}%)<br>
                             Chuỗi &ge;2N: <b class="text-rose-800">${lGte2Count}/${st.totalLossRuns ?? 0}</b> (${lGte2Pct}%) · TB: <b>${st.avgLossStreak ?? 0}k</b><br>
                             Mốc max: ${fmtRangeVi(st.maxLossRange)}
                         </div>
@@ -1231,7 +1238,7 @@
                         </div>
                         <div class="grid grid-cols-2 gap-3 text-[11px] font-mono">
                             <div class="space-y-1.5">
-                                <div class="font-sans text-[10px] font-black uppercase text-emerald-800">Chuỗi Thắng (${st.totalWinRuns ?? 0} lần)</div>
+                                <div class="font-sans text-[10px] font-black uppercase text-emerald-800">Chuỗi Thắng (${st.totalWinRuns ?? 0} lần · ${s20.wins ?? 0}/${s20.playedDays ?? 0} kỳ)</div>
                                 ${buckets.map(([k, lbl]) => {
                                     const v = wHist[k] || 0;
                                     const wPct = Math.round((v / maxWVal) * 100);
@@ -1247,7 +1254,7 @@
                                 }).join('')}
                             </div>
                             <div class="space-y-1.5">
-                                <div class="font-sans text-[10px] font-black uppercase text-rose-800">Chuỗi Thua (${st.totalLossRuns ?? 0} lần)</div>
+                                <div class="font-sans text-[10px] font-black uppercase text-rose-800">Chuỗi Thua (${st.totalLossRuns ?? 0} lần · ${s20.losses ?? 0}/${s20.playedDays ?? 0} kỳ)</div>
                                 ${buckets.map(([k, lbl]) => {
                                     const v = lHist[k] || 0;
                                     const wPct = Math.round((v / maxLVal) * 100);
