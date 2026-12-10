@@ -906,9 +906,11 @@
                                 <div class="text-[10px] text-slate-700">z=${s20.zScore >= 0 ? '+' : ''}${s20.zScore} · 2026: <b class="${s26.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtPct(s26.roi84, true)}</b></div>
                             </div>
                             <div class="rounded-xl bg-white border border-slate-300 p-2.5">
-                                <div class="font-sans text-[10px] font-bold text-slate-600 uppercase">Kỳ Đánh / Bỏ ≥84s</div>
-                                <div class="font-black text-indigo-800">${s20.playedDays}k <span class="text-[10px] text-slate-500">/ ${s20.totalDays}k</span></div>
-                                <div class="text-[10px] text-slate-700">Bỏ ≥84s: <b class="text-amber-700">${s20.skippedGe84}k</b> · Năm lãi: <b>${s20.profitableYears84}/${s20.totalYears}</b></div>
+                                <div class="font-sans text-[10px] font-bold text-slate-600 uppercase">Thắng / Thua / Kỳ Chơi (20Y)</div>
+                                <div class="font-black text-slate-900">
+                                    <span class="text-emerald-700">${s20.wins}W</span> / <span class="text-rose-700">${s20.losses}L</span> / <span class="text-indigo-800">${s20.playedDays}k</span>
+                                </div>
+                                <div class="text-[10px] text-slate-700">Tổng ${s20.totalDays}k · Bỏ ≥84s: <b class="text-amber-700">${s20.skippedGe84}k</b> · Lãi: <b>${s20.profitableYears84}/${s20.totalYears}N</b></div>
                             </div>
                             <div class="rounded-xl bg-blue-50 border border-blue-300 p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-blue-900 uppercase">ĐẦU riêng đúng / NN</div>
@@ -957,7 +959,7 @@
                             <thead>
                                 <tr>
                                     <th class="py-2 pl-4 pr-2">Dạng Chuỗi &amp; Phương Án</th>
-                                    <th class="py-2 px-2 text-center">Kỳ đánh (Bỏ ≥84s · TB Dàn)</th>
+                                    <th class="py-2 px-2 text-center">Thắng / Thua / Kỳ Chơi</th>
                                     <th class="py-2 px-2 text-center">Đúng vs NN (z)</th>
                                     <th class="py-2 px-2 text-right">20Y Lãi / ROI (1:84)</th>
                                     <th class="py-2 px-2 text-center">Đang Chuỗi</th>
@@ -989,7 +991,14 @@
                                                 </div>
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <b>${a.playedDays}k</b> <span class="text-[10px] text-amber-800">(bỏ ${a.skippedGe84})</span> · <span class="text-[10px] text-slate-600">${a.avgPlayNums}s</span>
+                                                <div>
+                                                    <b class="text-emerald-700">${a.wins}W</b>
+                                                    <span class="text-slate-400">/</span>
+                                                    <b class="text-rose-700">${a.losses}L</b>
+                                                    <span class="text-slate-400">trên</span>
+                                                    <b>${a.playedDays}k</b>
+                                                </div>
+                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s · <span class="text-amber-800">Bỏ ${a.skippedGe84}k</span></div>
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
                                                 ${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span>
@@ -1033,7 +1042,7 @@
                             <thead>
                                 <tr>
                                     <th class="py-2 pl-4 pr-2">Nhóm &amp; Chế Độ Pro V3</th>
-                                    <th class="py-2 px-2 text-center">Kỳ (Dàn TB)</th>
+                                    <th class="py-2 px-2 text-center">Thắng / Thua / Kỳ Chơi</th>
                                     <th class="py-2 px-2 text-center">Đúng vs NN (z)</th>
                                     <th class="py-2 px-2 text-right">20Y Lãi / ROI (1:84)</th>
                                     <th class="py-2 px-2 text-center">Chuỗi Đang Diễn Ra</th>
@@ -1055,7 +1064,10 @@
                                                     <span class="font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.shortName)}</span>
                                                 </div>
                                             </td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">${a.playedDays}k <span class="text-[10px] text-slate-600">(${a.avgPlayNums}s)</span></td>
+                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
+                                                <div><b class="text-emerald-700">${a.wins}W</b> / <b class="text-rose-700">${a.losses}L</b> / <b>${a.playedDays}k</b></div>
+                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s</div>
+                                            </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span> <b class="${a.zScore >= 2 ? 'text-emerald-700' : 'text-slate-700'}">(${a.zScore >= 0 ? '+' : ''}${a.zScore})</b></td>
                                             <td class="py-2 px-2 text-right font-mono font-black ${a.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(a.profit84M, true, rSc)} (${fmtPct(a.roi84, true)})</td>
                                             <td class="py-2 px-2 text-center whitespace-nowrap">${renderStreakBadge(st)}</td>
@@ -1675,9 +1687,11 @@
                     <!-- 6 KPI CARDS -->
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                         <div class="rounded-xl border border-slate-300 bg-white p-2.5">
-                            <div class="text-[10px] font-bold uppercase text-slate-600">Đánh / Tổng kỳ</div>
-                            <div class="font-mono text-sm font-black text-slate-900">${summary.played}/${summary.totalDays}k</div>
-                            <div class="text-[10px] text-amber-800">Bỏ qua: ${totalSkipped}k ${summary.skippedGe84 ? `(≥84s: ${summary.skippedGe84})` : ''}</div>
+                            <div class="text-[10px] font-bold uppercase text-slate-600">Thắng / Thua / Kỳ chơi</div>
+                            <div class="font-mono text-sm font-black text-slate-900">
+                                <span class="text-emerald-700">${summary.wins}W</span> / <span class="text-rose-700">${summary.losses}L</span> / <span class="text-indigo-800">${summary.played}k</span>
+                            </div>
+                            <div class="text-[10px] text-amber-800">Tổng: ${summary.totalDays}k · Bỏ: ${totalSkipped}k ${summary.skippedGe84 ? `(≥84s: ${summary.skippedGe84})` : ''}</div>
                         </div>
                         <div class="rounded-xl border border-indigo-300 bg-white p-2.5">
                             <div class="flex items-center justify-between text-[10px] font-bold uppercase text-indigo-800">
