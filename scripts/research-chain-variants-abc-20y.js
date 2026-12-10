@@ -10,7 +10,7 @@
  *   - A' (Đảo) : Đổi toàn bộ số loại trừ của A thành số đánh (Bet_A' = Excl_A)
  *   - B  (≤50s): Chỉ đảo những ngày A có số đánh >= 50 sang thành loại (lấy phần <= 50 làm đánh), < 50 giữ nguyên
  *   - C  (≥50s): Ngược lại hoàn toàn của B (đổi số đánh của B thành loại và phần còn lại làm số đánh, >= 50s)
- *   - BẮT BUỘC BỎ QUA mọi ngày có số lượng số đánh >= 84 (hoặc = 0) vì 1 ăn 84 không thể có lãi!
+ *   - BẮT BUỘC BỎ QUA mọi ngày có số lượng số đánh > 75 (hoặc = 0) vì 1 ăn 84 không thể có lãi!
  *
  * Đồng thời kiểm định:
  *   1. Thống kê đầy đủ chuỗi thắng / chuỗi thua (maxWin, maxLoss, avgWin, avgLoss, histogram, chuỗi đang diễn ra).
@@ -38,7 +38,7 @@ function fmtS(v, d = 1) { const n = Number(v) || 0; return `${n > 0 ? '+' : ''}$
 
 function createTracker() {
     return {
-        totalDays: 0, played: 0, skipGe84: 0, skipZero: 0,
+        totalDays: 0, played: 0, skipGt75: 0, skipZero: 0,
         wins: 0, losses: 0, kSum: 0, stSum: 0, paySum: 0, expW: 0, expV: 0,
         eq: 0, pk: 0, dd: 0,
         curType: null, curLen: 0, curStart: '',
@@ -57,7 +57,7 @@ function createTracker() {
 function recordDay(tr, dStr, K, isWin) {
     tr.totalDays++;
     if (K <= 0) { tr.skipZero++; return; }
-    if (K >= 84) { tr.skipGe84++; return; }
+    if (K > 75) { tr.skipGt75++; return; }
 
     // Record conditional win prob given current consecutive loss streak BEFORE today
     const prevL = tr.curType === 'L' ? Math.min(11, tr.curLen) : 0;
@@ -187,8 +187,8 @@ function recordDay(tr, dStr, K, isWin) {
         for (const L of [3, 4, 5, 6]) { cH[L].inc(pH[L], actH); cT[L].inc(pT[L], actT); }
     }
 
-    console.log('=== KIỂM ĐỊNH 20 NĂM STRICT-PIT (2007–2026) — 4 PHƯƠNG ÁN A / A\' / B (≤50s) / C (≥50s) · BỎ QUA K ≥ 84 ===');
-    console.log('  Dạng & PA          | Đánh/Tổng (Bỏ≥84) | TB K  | Đúng% / NN% (z)    | 20Y 1:84 | 2026  | MaxW / MaxL (AvgW/L) | Đang | R1(KhôngTrần MaxVốn) | R2(Trần4N ROI/W/SL)');
+    console.log('=== KIỂM ĐỊNH 20 NĂM STRICT-PIT (2007–2026) — 4 PHƯƠNG ÁN A / A\' / B (≤50s) / C (≥50s) · BỎ QUA K > 75 ===');
+    console.log('  Dạng & PA          | Đánh/Tổng (Bỏ>75) | TB K  | Đúng% / NN% (z)    | 20Y 1:84 | 2026  | MaxW / MaxL (AvgW/L) | Đang | R1(KhôngTrần MaxVốn) | R2(Trần4N ROI/W/SL)');
     for (const m of BASE_MODES) {
         for (const [v, vLbl] of [['A', 'A (Gốc)'], ['A_INV', "A' (Đảo)"], ['B', 'B (≤50s)'], ['C', 'C (≥50s)']]) {
             const tr = trackers[`${m.id}__${v}`];
@@ -202,7 +202,7 @@ function recordDay(tr, dStr, K, isWin) {
             const r1 = tr.recUncap, r2 = tr.recCap4;
             const r2Roi = r2.totalSt ? ((r2.totalPay - r2.totalSt) / r2.totalSt) * 100 : 0;
             console.log(
-                `  ${(m.id + ' ' + vLbl).padEnd(18)} | ${String(tr.played).padStart(4)}/${tr.totalDays} (${String(tr.skipGe84).padStart(4)}) | ${ (tr.played ? tr.kSum / tr.played : 0).toFixed(1).padStart(4)}s | ${wr.toFixed(1).padStart(5)}%/${er.toFixed(1).padStart(4)}% (${fmtS(z,2).padStart(5)}) | ${fmtS(roi,1).padStart(6)}%  | ${fmtS(r26,0).padStart(4)}% | ${String(tr.maxW).padStart(3)}W / ${String(tr.maxL).padStart(3)}L (${avgW.toFixed(1)}/${avgL.toFixed(1)}) | ${tr.curLen}${tr.curType}  | ${r1.maxCycleExp > 1e6 ? (r1.maxCycleExp/1e6).toFixed(1)+'Tỷ' : r1.maxCycleExp.toFixed(0)+'M'} (${r1.maxStep}b) | ${fmtS(r2Roi,1)}% (${r2.cyclesWon}W/${r2.cyclesStop}SL)`
+                `  ${(m.id + ' ' + vLbl).padEnd(18)} | ${String(tr.played).padStart(4)}/${tr.totalDays} (${String(tr.skipGt75).padStart(4)}) | ${ (tr.played ? tr.kSum / tr.played : 0).toFixed(1).padStart(4)}s | ${wr.toFixed(1).padStart(5)}%/${er.toFixed(1).padStart(4)}% (${fmtS(z,2).padStart(5)}) | ${fmtS(roi,1).padStart(6)}%  | ${fmtS(r26,0).padStart(4)}% | ${String(tr.maxW).padStart(3)}W / ${String(tr.maxL).padStart(3)}L (${avgW.toFixed(1)}/${avgL.toFixed(1)}) | ${tr.curLen}${tr.curType}  | ${r1.maxCycleExp > 1e6 ? (r1.maxCycleExp/1e6).toFixed(1)+'Tỷ' : r1.maxCycleExp.toFixed(0)+'M'} (${r1.maxStep}b) | ${fmtS(r2Roi,1)}% (${r2.cyclesWon}W/${r2.cyclesStop}SL)`
             );
         }
         console.log('  ' + '-'.repeat(148));

@@ -1,7 +1,7 @@
 /**
  * PURE HEAD / TAIL EXCLUSION PRO V3 & ORDERED CHAIN A / A' / B / C UI (/head-tail-chains)
  * ---------------------------------------------------------------------------------------
- * 100% THUẦN ĐẦU & ĐÍT (0% Tổng · Duy nhất tỷ lệ 1 ăn 84 · Bỏ qua tất cả ngày đánh ≥ 84 số).
+ * 100% THUẦN ĐẦU & ĐÍT (0% Tổng · Duy nhất tỷ lệ 1 ăn 84 · Bỏ qua tất cả ngày đánh > 75 số).
  *
  * Nâng cấp v8:
  *   1. Giao diện sáng độ tương phản cao (.htc-light-card / .htc-clean-table), loại bỏ triệt để lỗi chữ trùng nền.
@@ -13,14 +13,14 @@
 (function () {
     'use strict';
 
-    const MAX_BET_EXCLUSIVE = 84;
+    const MAX_BET_EXCLUSIVE = 76; // chỉ đánh khi K <= 75
     const PAYOUT_84 = 84;
 
     const VARIANT_DEFS = [
-        { code: 'A',     suffix: '',      short: 'A · Gốc',   tip: 'Đánh dàn còn lại sau khi loại Đầu/Đít (bỏ ≥84s)' },
+        { code: 'A',     suffix: '',      short: 'A · Gốc',   tip: 'Đánh dàn còn lại sau khi loại Đầu/Đít (bỏ >75s)' },
         { code: 'A_INV', suffix: '_ainv', short: "A' · Đảo",  tip: 'Đổi toàn bộ số loại trừ của A thành số đánh' },
         { code: 'B',     suffix: '_b',    short: 'B · ≤50s',  tip: 'Chỉ đảo những ngày A có ≥50 số đánh sang loại (thành ≤50s đánh), <50 giữ nguyên' },
-        { code: 'C',     suffix: '_c',    short: 'C · ≥50s',  tip: 'Ngược lại của B: số đánh của B thành loại và ngược lại (luôn ≥50s đánh, bỏ ≥84s)' }
+        { code: 'C',     suffix: '_c',    short: 'C · ≥50s',  tip: 'Ngược lại của B: số đánh của B thành loại và ngược lại (luôn ≥50s đánh, bỏ >75s)' }
     ];
 
     const state = {
@@ -43,7 +43,7 @@
         recTargetM: 0,             // 0 = Hòa vốn, +2, +5, +10...
         recMaxSteps: 5,            // 0 = Không trần (bù tới khi trúng), hoặc 3/4/5/6 bước cắt lỗ
         recMin1x: true,            // Giữ tối thiểu 1.00× (1M/số) ngay cả khi công thức < 1
-        recCapK: 83,               // Bù tối đa tới K <= 83 (hoặc <= 70/75 an toàn)
+        recCapK: 75,               // Bù tối đa tới K <= 75 (trần vào lệnh)
         // Tham số giả lập thủ công trong bộ tính
         recLossM: 0,
         recK: 30,
@@ -142,7 +142,7 @@
         const k = useInverted ? base.e : base.k;
         const e = useInverted ? base.k : base.e;
         const w = useInverted ? !base.w : base.w;
-        const skipReason = k <= 0 ? 'ZERO_BET' : (k >= MAX_BET_EXCLUSIVE ? 'GE_84' : null);
+        const skipReason = k <= 0 ? 'ZERO_BET' : (k >= MAX_BET_EXCLUSIVE ? 'GT_75' : null);
         const played = skipReason === null;
         const s = played ? k : 0;
         const p84 = played ? (w ? (PAYOUT_84 - k) : -k) : 0;
@@ -196,7 +196,7 @@
         const rangeDesc = all.filter(r => r.date >= from && r.date <= to);
         const asc = [...rangeDesc].reverse();
 
-        let played = 0, skippedGe84 = 0, skippedZero = 0, skippedGate = 0, wins = 0, losses = 0;
+        let played = 0, skippedGt75 = 0, skippedZero = 0, skippedGate = 0, wins = 0, losses = 0;
         let stakeSum = 0, pay84Sum = 0, exclSum = 0, kSum = 0, expWinSum = 0, expVarSum = 0;
         let hAct = 0, hPass = 0, hExp = 0, tAct = 0, tPass = 0, tExp = 0;
         let cum84 = 0, peak84 = 0, maxDD84 = 0;
@@ -209,7 +209,7 @@
         const isAuto = state.stakingPolicy === 'AUTO_REC';
         const piGoal = Math.max(0, Number(state.recTargetM) || 0);
         const maxSteps = Math.max(0, Math.round(Number(state.recMaxSteps) || 0));
-        const safeCapK = Math.max(10, Math.min(83, Math.round(Number(state.recCapK) || 83)));
+        const safeCapK = Math.max(10, Math.min(75, Math.round(Number(state.recCapK) || 75)));
 
         for (const row of asc) {
             const m = getModeEntryForRow(row, modeMeta);
@@ -293,7 +293,7 @@
                     }
                 }
             } else {
-                if (m.skipReason === 'GE_84') skippedGe84++;
+                if (m.skipReason === 'GT_75') skippedGt75++;
                 else if (m.skipReason === 'ZERO_BET' || m.skipReason === 'FULL_EXCL') skippedZero++;
                 else skippedGate++;
             }
@@ -351,7 +351,7 @@
             items: visibleItems,
             summary: {
                 totalDays: enrichedDesc.length,
-                played, skippedGe84, skippedZero, skippedGate, wins, losses,
+                played, skippedGt75, skippedZero, skippedGate, wins, losses,
                 winRate: Number(winRate.toFixed(2)),
                 expWinRate: Number(expWinRate.toFixed(2)),
                 liftPct: Number((winRate - expWinRate).toFixed(2)),
@@ -404,7 +404,7 @@
         if (force || !state.recUserEditedK) {
             const liveK = Number(mode.betCount || 0);
             const fallbackK = Math.round(Number(mode.stats20Y?.avgPlayNums || 30));
-            state.recK = liveK > 0 ? liveK : Math.max(1, Math.min(83, fallbackK));
+            state.recK = liveK > 0 ? liveK : Math.max(1, Math.min(75, fallbackK));
         }
     }
 
@@ -533,7 +533,7 @@
                             Chuỗi Đầu / Đít Đang Diễn Ra (A · A' · B · C) &amp; Thuần Đ–T Pro V3 — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
                         </h1>
                         <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                            Mỗi dạng chuỗi Đầu/Đít thuần (3–6N, 3+4N, Chỉ 3N, Chỉ 4N) gồm đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (Đảo ≥50s → ≤50s) · C (Ngược của B → ≥50s)</strong>, bắt buộc <strong class="text-amber-300">bỏ qua tất cả ngày đánh ≥ 84 số</strong>, tự động tính và áp dụng hệ số tăng đánh <strong class="text-emerald-300">x_t</strong> sau ngày thua trực tiếp trong Nhật Ký Đối Soát &amp; Dự Đoán Hôm Nay.
+                            Mỗi dạng chuỗi Đầu/Đít thuần (3–6N, 3+4N, Chỉ 3N, Chỉ 4N) gồm đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (Đảo ≥50s → ≤50s) · C (Ngược của B → ≥50s)</strong>, bắt buộc <strong class="text-amber-300">bỏ qua tất cả ngày đánh > 75 số</strong>, tự động tính và áp dụng hệ số tăng đánh <strong class="text-emerald-300">x_t</strong> sau ngày thua trực tiếp trong Nhật Ký Đối Soát &amp; Dự Đoán Hôm Nay.
                         </p>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
@@ -703,8 +703,8 @@
             statusTitle = isFixed
                 ? `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (PRO V3 · NGÂN SÁCH ${fmtM(todayStakeDisp)}): Loại ${mode.excludedCount}s · Đánh ${mode.betCount} số`
                 : `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (${esc(mode.shortName)} · ${fmtMultX(todayX)}): Loại ${mode.excludedCount} số · Đánh ${mode.betCount} số (${fmtM(todayUnitDisp)}/số)`;
-        } else if (mode.skipReason === 'GE_84') {
-            statusTitle = `⏸️ BỎ QUA KỲ NÀY (ĐÁNH ${mode.betCount} SỐ ≥ 84): Ở tỷ lệ 1 ăn 84, đánh từ 84 số trở lên KHÔNG THỂ CÓ LÃI — bắt buộc bỏ qua!`;
+        } else if (mode.skipReason === 'GT_75') {
+            statusTitle = `⏸️ BỎ QUA KỲ NÀY (ĐÁNH ${mode.betCount} SỐ > 75): Quy tắc chỉ vào lệnh khi dàn ≤ 75 con (trên 75 con lãi khi trúng quá mỏng, rủi ro vốn cao) — bỏ qua!`;
         } else if (mode.skipReason === 'ZERO_BET' || mode.skipReason === 'FULL_EXCL') {
             statusTitle = `⏸️ BỎ QUA KỲ NÀY (0 SỐ ĐÁNH): Dàn đánh hôm nay trống (loại ${mode.excludedCount}/100 số).`;
         } else if (mode.skipReason === 'LOW_CONVICTION_50') {
@@ -757,7 +757,7 @@
                         <div class="lg:col-span-7 rounded-2xl border-2 ${isChain ? 'border-indigo-400 bg-white' : 'border-slate-300 bg-white'} p-3.5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[10px] font-black uppercase tracking-wider text-indigo-800">
-                                    <i class="bi bi-layers-fill mr-1"></i>1. Chuỗi Đầu–Đít Thuần (3–6N) × 4 Phương Án (Bỏ ≥ 84s)
+                                    <i class="bi bi-layers-fill mr-1"></i>1. Chuỗi Đầu–Đít Thuần (3–6N) × 4 Phương Án (Bỏ > 75s)
                                 </span>
                                 <span class="text-[10px] font-mono text-slate-500">16 biến thể</span>
                             </div>
@@ -898,7 +898,7 @@
                     </div>
 
                     <div class="lg:col-span-5 rounded-2xl htc-panel-soft p-4 space-y-3">
-                        <div class="text-xs font-black text-slate-900"><i class="bi bi-graph-up-arrow text-emerald-700 mr-1"></i>Kiểm Toán 20 Năm Strict-PIT (1 Ăn 84 · Bỏ ≥ 84s)</div>
+                        <div class="text-xs font-black text-slate-900"><i class="bi bi-graph-up-arrow text-emerald-700 mr-1"></i>Kiểm Toán 20 Năm Strict-PIT (1 Ăn 84 · Bỏ > 75s)</div>
                         <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
                             <div class="rounded-xl bg-white border ${s20.roi84 >= 0 ? 'border-emerald-400' : 'border-slate-300'} p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-slate-600 uppercase">Lãi/Lỗ &amp; ROI 1:84 (20Y)</div>
@@ -910,7 +910,7 @@
                                 <div class="font-black text-slate-900">
                                     <span class="text-emerald-700">${s20.wins}W</span> / <span class="text-rose-700">${s20.losses}L</span> / <span class="text-indigo-800">${s20.playedDays}k</span>
                                 </div>
-                                <div class="text-[10px] text-slate-700">Tổng ${s20.totalDays}k · Bỏ ≥84s: <b class="text-amber-700">${s20.skippedGe84}k</b> · Lãi: <b>${s20.profitableYears84}/${s20.totalYears}N</b></div>
+                                <div class="text-[10px] text-slate-700">Tổng ${s20.totalDays}k · Bỏ >75s: <b class="text-amber-700">${s20.skippedGt75}k</b> · Lãi: <b>${s20.profitableYears84}/${s20.totalYears}N</b></div>
                             </div>
                             <div class="rounded-xl bg-blue-50 border border-blue-300 p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-blue-900 uppercase">ĐẦU riêng đúng / NN</div>
@@ -951,7 +951,7 @@
                 <!-- TABLE 1: 16 CHAIN VARIANTS -->
                 <div class="border-t border-slate-300 bg-white">
                     <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-indigo-950">
-                        <span><i class="bi bi-table text-indigo-700 mr-1"></i>So Sánh 16 Biến Thể Chuỗi Đầu–Đít Thuần: A · A' · B (≤50s) · C (≥50s) — 20 Năm Strict PIT · Bỏ ≥ 84s</span>
+                        <span><i class="bi bi-table text-indigo-700 mr-1"></i>So Sánh 16 Biến Thể Chuỗi Đầu–Đít Thuần: A · A' · B (≤50s) · C (≥50s) — 20 Năm Strict PIT · Bỏ > 75s</span>
                         <span class="font-mono text-[10px] text-indigo-800">Nhấn dòng bất kỳ để chọn phương pháp &amp; tự động bù vốn x_t</span>
                     </div>
                     <div class="overflow-x-auto custom-scrollbar">
@@ -998,7 +998,7 @@
                                                     <span class="text-slate-400">trên</span>
                                                     <b>${a.playedDays}k</b>
                                                 </div>
-                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s · <span class="text-amber-800">Bỏ ${a.skippedGe84}k</span></div>
+                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s · <span class="text-amber-800">Bỏ ${a.skippedGt75}k</span></div>
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
                                                 ${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span>
@@ -1121,7 +1121,7 @@
         const Kt = Math.max(0, Math.min(100, Math.round(Number(state.recK) || 0)));
         const maxSteps = Math.max(0, Math.min(12, Math.round(Number(state.recMaxSteps) || 0)));
 
-        const canRecoverToday = Kt >= 1 && Kt < PAYOUT_84;
+        const canRecoverToday = Kt >= 1 && Kt < MAX_BET_EXCLUSIVE;
         const margin = canRecoverToday ? (PAYOUT_84 - Kt) : 0;
         const blowupFactor = canRecoverToday ? (PAYOUT_84 / margin) : Infinity;
         const needProfit = Lprev + targetPi;
@@ -1383,8 +1383,8 @@
                     <!-- 4 Output Cards: Ultra-High Contrast Light -->
                     ${!canRecoverToday ? `
                         <div class="rounded-2xl border-2 border-rose-400 htc-panel-rose p-4 text-xs">
-                            <strong class="text-sm text-rose-900"><i class="bi bi-slash-circle-fill mr-1"></i>K_t = ${Kt} số (≥ 84 hoặc = 0) — BẮT BUỘC BỎ QUA KỲ NÀY!</strong>
-                            <p class="mt-1 text-slate-800">Ở tỷ lệ 1 ăn 84, không thể hòa vốn hoặc có lãi khi K &ge; 84. Hệ thống giữ nguyên số lỗ <b>${fmtM(Lprev)}</b> và tự động tính lại hệ số <b>x_t</b> ngay khi có ngày tiếp theo K &lt; 84.</p>
+                            <strong class="text-sm text-rose-900"><i class="bi bi-slash-circle-fill mr-1"></i>K_t = ${Kt} số (> 75 hoặc = 0) — BỎ QUA KỲ NÀY!</strong>
+                            <p class="mt-1 text-slate-800">Quy tắc chỉ vào lệnh khi dàn &le; 75 con (K &gt; 75 lãi khi trúng quá mỏng, gấp thếp phình vốn &gt; 9×/bước). Hệ thống giữ nguyên số lỗ <b>${fmtM(Lprev)}</b> và tự động tính lại hệ số <b>x_t</b> ngay khi có ngày tiếp theo K &lt; 84.</p>
                         </div>
                     ` : `
                         ${Kt > 70 ? `
@@ -1561,8 +1561,8 @@
 
         let stakingLogicText = '';
         if (!m.played) {
-            stakingLogicText = m.skipReason === 'GE_84'
-                ? `Kỳ ${fmtIsoVi(d.targetDate)} có K = ${m.betCount} số (≥ 84) nên BẮT BUỘC BỎ QUA vì tỷ lệ 1 ăn 84 không thể hòa vốn. Giữ nguyên lỗ chờ ${fmtM(tp.cumLossBeforeToday)} sang kỳ sau.`
+            stakingLogicText = m.skipReason === 'GT_75'
+                ? `Kỳ ${fmtIsoVi(d.targetDate)} có K = ${m.betCount} số (> 75) nên BỎ QUA theo quy tắc chỉ đánh khi dàn ≤ 75 con. Giữ nguyên lỗ chờ ${fmtM(tp.cumLossBeforeToday)} sang kỳ sau.`
                 : `Kỳ ${fmtIsoVi(d.targetDate)} tạm nghỉ theo bộ lọc (K = ${m.betCount}s), giữ nguyên vốn và trạng thái chuỗi.`;
         } else if (!isAuto) {
             stakingLogicText = `Đang bật chế độ ĐỀU TAY 1.00×: đánh cố định ${fmtM(tp.unitM)}/số × ${m.betCount} số = ${fmtM(tp.stakeM)}. Nếu trúng thu ${fmtM(tp.grossM)} (lãi ngày +${fmtM(tp.grossM - tp.stakeM)}).`;
@@ -1618,7 +1618,7 @@
         const modeMeta = getModeMeta(state.activeMode) || d.modesOrder?.[0];
         const { items, summary, todayPlan } = activeSim;
         const visibleItems = state.showAllRows ? items : items.slice(0, 45);
-        const totalSkipped = summary.skippedGe84 + summary.skippedZero + summary.skippedGate;
+        const totalSkipped = summary.skippedGt75 + summary.skippedZero + summary.skippedGate;
         const isAuto = state.stakingPolicy === 'AUTO_REC';
         const isFixed = modeMeta?.sizing === 'FIXED_BUDGET';
         const tp = todayPlan;
@@ -1644,8 +1644,8 @@
         let moneyExplain = '';
         if (tm) {
             if (!tm.played) {
-                moneyExplain = tm.skipReason === 'GE_84'
-                    ? `<b>Bắt buộc bỏ qua kỳ này</b> vì số đánh K = <b>${tm.betCount} ≥ 84</b> (ở mức trả thưởng 1 ăn 84, đánh từ 84 số trở lên chắc chắn lỗ). Giữ nguyên lỗ chờ bù <b>${fmtM(tp.cumLossBeforeToday)}</b> cho ngày sau.`
+                moneyExplain = tm.skipReason === 'GT_75'
+                    ? `<b>Bắt buộc bỏ qua kỳ này</b> vì số đánh K = <b>${tm.betCount} &gt; 75</b> (quy tắc chỉ vào lệnh khi dàn ≤ 75 con). Giữ nguyên lỗ chờ bù <b>${fmtM(tp.cumLossBeforeToday)}</b> cho ngày sau.`
                     : `<b>Tạm nghỉ kỳ này</b> theo điều kiện bộ lọc (K = ${tm.betCount}s), giữ nguyên vốn và bảo lưu trạng thái chuỗi.`;
             } else if (!isAuto) {
                 moneyExplain = `Đang chọn đánh <b>Đều tay 1.00× gốc</b>: đánh <b>${fmtM(tp.unitM)}/số</b> × ${tm.betCount} số = Tổng vốn <b>${fmtM(tp.stakeM)}</b>. Nếu trúng thu <b>${fmtM(tp.grossM)}</b> (lãi +${fmtM(tp.grossM - tp.stakeM)}).`;
@@ -1662,7 +1662,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <h3 class="text-base font-black text-slate-900 flex items-center gap-2"><i class="bi bi-journal-check text-emerald-700"></i>Nhật Ký Đối Soát Strict-PIT &amp; Dự Đoán Hiện Tại — ${esc(modeMeta?.shortName || '')}</h3>
-                            <p class="text-xs text-slate-600 mt-0.5">100% Strict PIT (T &le; D − 1) · Chuyên biệt 1 ăn 84 · Tự động bỏ qua ngày ≥ 84s · ${isAuto ? '<b class="text-indigo-800">ĐANG ÁP DỤNG TỰ ĐỘNG BÙ VỐN x_t SAU NGÀY THUA</b>' : '<b>ĐANG XEM MỨC ĐỀU TAY 1×</b>'}.</p>
+                            <p class="text-xs text-slate-600 mt-0.5">100% Strict PIT (T &le; D − 1) · Chuyên biệt 1 ăn 84 · Tự động bỏ qua ngày > 75s · ${isAuto ? '<b class="text-indigo-800">ĐANG ÁP DỤNG TỰ ĐỘNG BÙ VỐN x_t SAU NGÀY THUA</b>' : '<b>ĐANG XEM MỨC ĐỀU TAY 1×</b>'}.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${[['30d', '30 ngày'], ['2026', 'Năm 2026'], ['2025_2026', '2025–2026'], ['all', '3 Năm (2024–2026)']].map(([k, lbl]) => `
@@ -1678,7 +1678,7 @@
                             <label class="font-bold text-slate-700">Đến:</label>
                             <input type="date" id="htcToDate" value="${esc(state.toDate)}" class="htc-light-input rounded-lg px-2.5 py-1 font-mono font-bold text-xs">
                             <span class="text-slate-400 mx-1">|</span>
-                            ${[['ALL', 'Tất cả'], ['PLAYED', 'Chỉ ngày đánh'], ['SKIPPED', 'Ngày bỏ qua (≥84s / nghỉ)']].map(([id, lbl]) => `
+                            ${[['ALL', 'Tất cả'], ['PLAYED', 'Chỉ ngày đánh'], ['SKIPPED', 'Ngày bỏ qua (>75s / nghỉ)']].map(([id, lbl]) => `
                                 <button type="button" data-play-filter="${id}" class="bm-pill-btn ${state.ledgerPlayFilter === id ? 'is-active' : ''}">${lbl}</button>
                             `).join('')}
                             <span class="text-slate-400 mx-1">|</span>
@@ -1698,7 +1698,7 @@
                             <div class="font-mono text-sm font-black text-slate-900">
                                 <span class="text-emerald-700">${summary.wins}W</span> / <span class="text-rose-700">${summary.losses}L</span> / <span class="text-indigo-800">${summary.played}k</span>
                             </div>
-                            <div class="text-[10px] text-amber-800">Tổng: ${summary.totalDays}k · Bỏ: ${totalSkipped}k ${summary.skippedGe84 ? `(≥84s: ${summary.skippedGe84})` : ''}</div>
+                            <div class="text-[10px] text-amber-800">Tổng: ${summary.totalDays}k · Bỏ: ${totalSkipped}k ${summary.skippedGt75 ? `(>75s: ${summary.skippedGt75})` : ''}</div>
                         </div>
                         <div class="rounded-xl border border-indigo-300 bg-white p-2.5">
                             <div class="flex items-center justify-between text-[10px] font-bold uppercase text-indigo-800">
@@ -1862,7 +1862,7 @@
                                 const isOpen = state.expandAll || state.expandedDates.has(row.date);
                                 let badge = '';
                                 if (!m.played) {
-                                    if (m.skipReason === 'GE_84') badge = `<span class="rounded bg-amber-100 border border-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">BỎ QUA (${m.k}s ≥ 84)</span>`;
+                                    if (m.skipReason === 'GT_75') badge = `<span class="rounded bg-amber-100 border border-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">BỎ QUA (${m.k}s > 75)</span>`;
                                     else if (m.skipReason === 'ZERO_BET' || m.skipReason === 'FULL_EXCL') badge = '<span class="rounded bg-slate-200 border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-800">BỎ QUA (0s)</span>';
                                     else if (m.skipReason === 'LOW_CONVICTION_50') badge = `<span class="rounded bg-slate-100 border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-700">NGHỈ (Biên ${row.htm ?? '—'} &lt; T50)</span>`;
                                     else if (m.skipReason === 'LOW_CONVICTION_25') badge = `<span class="rounded bg-slate-100 border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-700">NGHỈ (Biên ${row.htm ?? '—'} &lt; T25)</span>`;
