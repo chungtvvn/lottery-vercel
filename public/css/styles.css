@@ -1645,4 +1645,100 @@ nav .animate-pulse {
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18) !important;
 }
 
+/* Head-Tail Chains High-Contrast Light Surface Safeguards (.htc-*) */
+body .htc-light-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+body .htc-panel-soft {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+body .htc-panel-indigo {
+    background: #eef2ff !important;
+    color: #1e1b4b !important;
+    border: 1px solid #a5b4fc !important;
+}
+
+body .htc-panel-emerald {
+    background: #ecfdf5 !important;
+    color: #064e3b !important;
+    border: 1px solid #6ee7b7 !important;
+}
+
+body .htc-panel-sky {
+    background: #f0f9ff !important;
+    color: #0c4a6e !important;
+    border: 1px solid #7dd3fc !important;
+}
+
+body .htc-panel-amber {
+    background: #fffbeb !important;
+    color: #78350f !important;
+    border: 1px solid #fcd34d !important;
+}
+
+body .htc-panel-rose {
+    background: #fff1f2 !important;
+    color: #881337 !important;
+    border: 1px solid #fda4af !important;
+}
+
+body .htc-light-input {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 2px solid #94a3b8 !important;
+}
+
+body .htc-light-input:focus {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #2563eb !important;
+}
+
+body .htc-clean-table thead,
+body .htc-clean-table thead tr {
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+}
+
+body .htc-clean-table th {
+    color: #334155 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+
+body .htc-clean-table tbody tr {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+
+body .htc-clean-table tbody tr:nth-child(even) {
+    background: #f8fafc !important;
+}
+
+body .htc-clean-table tbody tr:hover {
+    background: #eff6ff !important;
+}
+
+body .htc-clean-table td {
+    color: #0f172a !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+body .htc-pending-row {
+    background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 50%, #ecfdf5 100%) !important;
+    border-top: 2px solid #f59e0b !important;
+    border-bottom: 2px solid #f59e0b !important;
+}
+
+body .htc-pending-detail {
+    background: #fffdf5 !important;
+    border-bottom: 2px solid #f59e0b !important;
+}
+
 
