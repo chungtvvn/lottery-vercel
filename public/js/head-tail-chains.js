@@ -391,6 +391,19 @@
         `;
     }
 
+    function countRunsGte2(hist) {
+        if (!hist) return 0;
+        return (hist['2'] || 0) + (hist['3'] || 0) + (hist['4'] || 0) + (hist['5'] || 0) + (hist['6_10'] || 0) + (hist['11+'] || 0);
+    }
+
+    function fmtMultX(x) {
+        const n = Number(x);
+        if (!Number.isFinite(n)) return '∞×';
+        if (n >= 100) return `${n.toFixed(0)}×`;
+        if (n >= 10) return `${n.toFixed(1)}×`;
+        return `${n.toFixed(2)}×`;
+    }
+
     function renderStreakBadge(streaks) {
         if (!streaks || !streaks.currentType) return '<span class="text-slate-400">—</span>';
         const isW = streaks.currentType === 'W';
@@ -841,14 +854,21 @@
                                     <th class="py-2 px-2 text-center">Kỳ đánh (Bỏ ≥84s · TB Dàn)</th>
                                     <th class="py-2 px-2 text-center">Đúng vs NN (z)</th>
                                     <th class="py-2 px-2 text-right">20Y Lãi / ROI (1:84)</th>
-                                    <th class="py-2 px-2 text-center">Chuỗi Đang Diễn Ra</th>
-                                    <th class="py-2 px-2 text-center">Thắng Max / Thua Max (TB)</th>
+                                    <th class="py-2 px-2 text-center">Đang Chuỗi</th>
+                                    <th class="py-2 px-2 text-center">Thắng Max / Thua Max</th>
+                                    <th class="py-2 px-2 text-center">Chuỗi ≥2N (W / L)</th>
+                                    <th class="py-2 px-2 text-center">Hệ số bù x (Hòa / Lãi1N)</th>
                                     <th class="py-2 pl-2 pr-4 text-right">2026 (1:84)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 ${chainRows.map((row, idx) => {
                                     const a = row.stats20Y || {}, b = row.stats2026 || {}, st = a.streaks || {};
+                                    const wGte2 = countRunsGte2(st.winHistogram);
+                                    const lGte2 = countRunsGte2(st.lossHistogram);
+                                    const kAvg = Math.max(1, Math.min(83, Math.round(Number(a.avgPlayNums) || 40)));
+                                    const xBe = kAvg / (PAYOUT_84 - kAvg);
+                                    const xWin1 = PAYOUT_84 / (PAYOUT_84 - kAvg);
                                     const isSel = row.id === state.activeMode;
                                     const isGroupStart = idx % 4 === 0 && idx > 0;
                                     const vCls = row.variant === 'C' ? 'bg-emerald-100 text-emerald-800'
@@ -876,6 +896,16 @@
                                                 <span class="text-slate-300">/</span>
                                                 <b class="text-rose-700">${st.maxLossStreak ?? a.maxLossStreak}L</b>
                                                 <span class="text-[10px] text-slate-500">(${st.avgWinStreak ?? 0}/${st.avgLossStreak ?? 0})</span>
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
+                                                <b class="text-emerald-700">${wGte2}</b>
+                                                <span class="text-slate-300">/</span>
+                                                <b class="text-rose-700">${lGte2}</b>
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
+                                                <b class="${xBe <= 1.2 ? 'text-emerald-700' : (xBe >= 3 ? 'text-rose-600' : 'text-indigo-700')}">${fmtMultX(xBe)}</b>
+                                                <span class="text-slate-300">/</span>
+                                                <span class="text-slate-600">${fmtMultX(xWin1)}</span>
                                             </td>
                                             <td class="py-2 pl-2 pr-4 text-right font-mono font-black ${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtPct(b.roi84, true)}</td>
                                         </tr>
@@ -973,7 +1003,6 @@
         const margin = canRecoverToday ? (PAYOUT_84 - Kt) : 0;
         const blowupFactor = canRecoverToday ? (PAYOUT_84 / margin) : Infinity;
         const needProfit = Lprev + targetPi;
-        const effectiveTarget = needProfit > 0 ? needProfit : Math.max(1, Kt * 0.25); // if L=0 & pi=0, suggest small base
         const unitTodayM = canRecoverToday ? (needProfit > 0 ? needProfit / margin : 1.0) : 0;
         const stakeTodayM = canRecoverToday ? (Kt * unitTodayM) : 0;
         const grossPayoutM = canRecoverToday ? (PAYOUT_84 * unitTodayM) : 0;
@@ -984,8 +1013,8 @@
         if (canRecoverToday) {
             let cumLoss = Lprev;
             for (let step = 1; step <= maxSteps; step++) {
-                const effGoal = cumLoss + (targetPi > 0 ? targetPi : (cumLoss === 0 ? Math.max(1, margin * 0.5) : 0));
-                const u = effGoal / margin;
+                const effGoal = cumLoss + targetPi;
+                const u = effGoal > 0 ? (effGoal / margin) : 1.0;
                 const sDay = Kt * u;
                 const gross = PAYOUT_84 * u;
                 const netWin = gross - sDay - cumLoss;
@@ -995,6 +1024,10 @@
             }
         }
 
+        const wGte2Count = countRunsGte2(wHist);
+        const lGte2Count = countRunsGte2(lHist);
+        const wGte2Pct = st.totalWinRuns ? ((wGte2Count / st.totalWinRuns) * 100).toFixed(1) : '0.0';
+        const lGte2Pct = st.totalLossRuns ? ((lGte2Count / st.totalLossRuns) * 100).toFixed(1) : '0.0';
         const condRows = st.conditionalWinAfterLoss || [];
 
         return `
@@ -1034,20 +1067,20 @@
                     </div>
 
                     <div class="rounded-2xl border border-emerald-200 bg-emerald-50/25 p-3.5">
-                        <div class="text-[10px] font-black uppercase text-emerald-700">Chuỗi Thắng Dài Nhất (20Y)</div>
+                        <div class="text-[10px] font-black uppercase text-emerald-700">Chuỗi Thắng Dài Nhất &amp; Số Chuỗi ≥ 2N</div>
                         <div class="mt-1 font-mono text-xl font-black text-emerald-700">${st.maxWinStreak ?? 0} kỳ liên tiếp</div>
-                        <div class="mt-1 text-[10px] text-slate-600 font-mono">
-                            TB: <b>${st.avgWinStreak ?? 0}k</b> (${st.totalWinRuns ?? 0} chuỗi)<br>
-                            Mốc: ${fmtRangeVi(st.maxWinRange)}
+                        <div class="mt-1 text-[10px] text-slate-600 font-mono leading-snug">
+                            Chuỗi &ge;2N: <b class="text-emerald-700">${wGte2Count}/${st.totalWinRuns ?? 0}</b> (${wGte2Pct}%) · TB: <b>${st.avgWinStreak ?? 0}k</b><br>
+                            Mốc max: ${fmtRangeVi(st.maxWinRange)}
                         </div>
                     </div>
 
                     <div class="rounded-2xl border border-rose-200 bg-rose-50/25 p-3.5">
-                        <div class="text-[10px] font-black uppercase text-rose-700">Chuỗi Thua Dài Nhất (20Y)</div>
+                        <div class="text-[10px] font-black uppercase text-rose-700">Chuỗi Thua Dài Nhất &amp; Số Chuỗi ≥ 2N</div>
                         <div class="mt-1 font-mono text-xl font-black text-rose-700">${st.maxLossStreak ?? 0} kỳ liên tiếp</div>
-                        <div class="mt-1 text-[10px] text-slate-600 font-mono">
-                            TB: <b>${st.avgLossStreak ?? 0}k</b> (${st.totalLossRuns ?? 0} chuỗi)<br>
-                            Mốc: ${fmtRangeVi(st.maxLossRange)}
+                        <div class="mt-1 text-[10px] text-slate-600 font-mono leading-snug">
+                            Chuỗi &ge;2N: <b class="text-rose-700">${lGte2Count}/${st.totalLossRuns ?? 0}</b> (${lGte2Pct}%) · TB: <b>${st.avgLossStreak ?? 0}k</b><br>
+                            Mốc max: ${fmtRangeVi(st.maxLossRange)}
                         </div>
                     </div>
 
@@ -1147,10 +1180,10 @@
                                 <i class="bi bi-calculator-fill"></i> BỘ TÍNH GỠ CHUỖI THUA HÒA VỐN / DƯƠNG TIỀN (1 ĂN 84)
                             </span>
                             <h3 class="mt-1.5 text-base sm:text-lg font-black text-white">
-                                Công Thức Chuẩn Khi Đang Thua Chuỗi: <span class="font-mono text-amber-300">u_t = (L_lỗ + Lãi_mục_tiêu) / (84 − K_t)</span>
+                                Hệ Số Tăng Tỷ Lệ Đánh <span class="font-mono text-amber-300">x_t = (L_lỗ + π) / (84 − K_t)</span> (Lần Mức Gốc 1M/Số)
                             </h3>
                             <p class="text-[11px] text-slate-300 mt-0.5">
-                                Với tỷ lệ 1 ăn 84 và ngày mai đánh <b>K_t</b> số (K_t &lt; 84), nếu đánh mỗi số <b>u_t</b> triệu thì tổng vốn ngày mai là <b>S_t = K_t × u_t</b>; khi trúng thu về <b>84 × u_t</b>, gỡ sạch <b>L_lỗ</b> trước đó và dương đúng <b>+Lãi_mục_tiêu</b>!
+                                Nếu thua liên tiếp tổng <b>L_lỗ</b> và ngày mai dàn có <b>K_t</b> số (K_t &lt; 84), chỉ cần nhân tỷ lệ cược ngày mai lên <b>x_t lần</b> (đánh <b>u_t = x_t × 1M/số</b>, tổng vốn <b>S_t = K_t × x_t</b>): khi trúng thu về <b>84 × x_t</b>, đảm bảo <b>bù sạch 100% vốn các ngày thua trước đó</b> và lãi thêm <b>+π</b>!
                             </p>
                         </div>
                         <button type="button" id="btnHtcRecReset" class="rounded-xl border border-slate-500 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-[11px] font-black text-slate-200 cursor-pointer shrink-0">
@@ -1168,10 +1201,10 @@
 
                         <div class="rounded-xl bg-white/10 border border-white/15 p-3 space-y-1.5">
                             <label class="block text-[10px] font-bold uppercase text-slate-300">Mục tiêu lãi khi trúng +π (Triệu)</label>
-                            <div class="flex items-center gap-1.5">
-                                <input type="number" step="0.5" min="0" id="htcRecTarget" value="${targetPi}" class="w-24 rounded-lg bg-slate-950/80 border border-slate-600 px-2 py-1 font-mono font-black text-emerald-300 text-sm">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <input type="number" step="0.5" min="0" id="htcRecTarget" value="${targetPi}" class="w-20 rounded-lg bg-slate-950/80 border border-slate-600 px-2 py-1 font-mono font-black text-emerald-300 text-sm">
                                 <div class="flex flex-wrap gap-1">
-                                    ${[[0, 'Hòa'], [2, '+2M'], [5, '+5M'], [10, '+10M']].map(([v, lbl]) => `
+                                    ${[[0, 'Hòa vốn'], [canRecoverToday ? margin : 20, `Lãi 1N (+${canRecoverToday ? margin : 20}M)`], [2, '+2M'], [5, '+5M'], [10, '+10M']].map(([v, lbl]) => `
                                         <button type="button" data-rec-target="${v}" class="rounded-md px-1.5 py-1 text-[10px] font-black cursor-pointer ${targetPi === v ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">${lbl}</button>
                                     `).join('')}
                                 </div>
@@ -1211,14 +1244,14 @@
 
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
                             <div class="rounded-xl bg-emerald-500/20 border border-emerald-400/40 p-3">
-                                <div class="font-sans text-[10px] font-bold uppercase text-emerald-200">Tiền mỗi số cần đánh (u_t)</div>
-                                <div class="mt-1 text-lg font-black text-emerald-300">${fmtM(unitTodayM)} / số</div>
-                                <div class="text-[10px] text-emerald-100/80">${needProfit === 0 ? 'Chưa có lỗ (vào đều 1M/s)' : `(${fmtM(Lprev)} + ${fmtM(targetPi)}) / (84 − ${Kt})`}</div>
+                                <div class="font-sans text-[10px] font-bold uppercase text-emerald-200">Tăng Tỷ Lệ Đánh (x_t · Tiền/số)</div>
+                                <div class="mt-1 text-lg font-black text-emerald-300">${fmtMultX(unitTodayM)} <span class="text-xs font-bold text-emerald-100">(${fmtM(unitTodayM)}/s)</span></div>
+                                <div class="text-[10px] text-emerald-100/80">${needProfit === 0 ? 'Chưa có lỗ (vào gốc 1.00× = 1M/s)' : `(${fmtM(Lprev)} + ${fmtM(targetPi)}) / (84 − ${Kt})`}</div>
                             </div>
                             <div class="rounded-xl bg-sky-500/20 border border-sky-400/40 p-3">
-                                <div class="font-sans text-[10px] font-bold uppercase text-sky-200">Tổng vốn ngày mai (S_t)</div>
+                                <div class="font-sans text-[10px] font-bold uppercase text-sky-200">Tổng Vốn Ngày Mai (S_t)</div>
                                 <div class="mt-1 text-lg font-black text-sky-200">${fmtM(stakeTodayM)}</div>
-                                <div class="text-[10px] text-sky-100/80">${Kt} số × ${fmtM(unitTodayM)}</div>
+                                <div class="text-[10px] text-sky-100/80">${Kt} số × ${fmtM(unitTodayM)} (${fmtMultX(unitTodayM)} gốc)</div>
                             </div>
                             <div class="rounded-xl bg-white/10 border border-white/20 p-3">
                                 <div class="font-sans text-[10px] font-bold uppercase text-slate-300">Nếu TRÚNG ngày mai</div>
@@ -1244,7 +1277,7 @@
                                         <tr class="text-slate-400 border-b border-white/10 font-sans text-[10px]">
                                             <th class="py-1.5 pl-4 pr-2 text-left">Bước</th>
                                             <th class="py-1.5 px-2">Lỗ trước bước</th>
-                                            <th class="py-1.5 px-2">Đánh / số (u_t)</th>
+                                            <th class="py-1.5 px-2">Tăng đánh (× gốc)</th>
                                             <th class="py-1.5 px-2">Tổng vốn ngày (S_t)</th>
                                             <th class="py-1.5 px-2">Trúng → Lãi ròng</th>
                                             <th class="py-1.5 pl-2 pr-4">Trượt → Tổng lỗ mới</th>
@@ -1255,7 +1288,7 @@
                                             <tr class="hover:bg-white/5">
                                                 <td class="py-1.5 pl-4 pr-2 text-left font-bold text-amber-300">Bước ${row.step}</td>
                                                 <td class="py-1.5 px-2 text-slate-300">${fmtM(row.startLoss)}</td>
-                                                <td class="py-1.5 px-2 text-emerald-300 font-bold">${fmtM(row.u)}</td>
+                                                <td class="py-1.5 px-2 text-emerald-300 font-bold">${fmtMultX(row.u)} <span class="text-[10px] text-slate-400">(${fmtM(row.u)}/s)</span></td>
                                                 <td class="py-1.5 px-2 text-sky-300 font-bold">${fmtM(row.sDay)}</td>
                                                 <td class="py-1.5 px-2 text-emerald-400 font-black">${fmtM(row.netWin, true)}</td>
                                                 <td class="py-1.5 pl-2 pr-4 text-rose-300">-${fmtM(row.nextCumLoss)}</td>
