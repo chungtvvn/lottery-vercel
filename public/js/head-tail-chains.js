@@ -19,13 +19,13 @@
     const VARIANT_DEFS = [
         { code: 'A',     suffix: '',      short: 'A · Gốc',   tip: 'Đánh dàn còn lại sau khi loại Đầu/Đít (bỏ ≥84s)' },
         { code: 'A_INV', suffix: '_ainv', short: "A' · Đảo",  tip: 'Đổi toàn bộ số loại trừ của A thành số đánh' },
-        { code: 'B',     suffix: '_b',    short: 'B · ≥50s',  tip: 'Luôn chọn phía có ≥50 số làm dàn đánh (50–83s)' },
-        { code: 'C',     suffix: '_c',    short: 'C · ≤50s',  tip: 'Đổi phần loại trừ của B thành dàn đánh (≤50s)' }
+        { code: 'B',     suffix: '_b',    short: 'B · ≤50s',  tip: 'Chỉ đảo những ngày A có ≥50 số đánh sang loại (thành ≤50s đánh), <50 giữ nguyên' },
+        { code: 'C',     suffix: '_c',    short: 'C · ≥50s',  tip: 'Ngược lại của B: số đánh của B thành loại và ngược lại (luôn ≥50s đánh, bỏ ≥84s)' }
     ];
 
     const state = {
         data: null,
-        activeMode: 'all_3456_c',
+        activeMode: 'all_3456_b',
         budgetScale: 1.0,          // Chỉ cho Pro V3 FIXED_BUDGET (1.0 = 10M/ngày, 0.1 = 1M/ngày)
         belowLenFilter: 'ALL',     // 'ALL' | '3' | '4' | '5' | '6'
         belowOnlyBelow: true,
@@ -136,8 +136,8 @@
         const kA = base.k;
         let useInverted = false;
         if (modeMeta.variant === 'A_INV') useInverted = true;
-        else if (modeMeta.variant === 'B') useInverted = kA < 50;
-        else if (modeMeta.variant === 'C') useInverted = kA >= 50;
+        else if (modeMeta.variant === 'B') useInverted = kA >= 50;
+        else if (modeMeta.variant === 'C') useInverted = kA < 50;
 
         const k = useInverted ? base.e : base.k;
         const e = useInverted ? base.k : base.e;
@@ -526,14 +526,14 @@
                                 <i class="bi bi-diagram-2-fill"></i> THUẦN ĐẦU &amp; ĐÍT (0% TỔNG) · CHUYÊN BIỆT 1 ĂN 84
                             </span>
                             <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
-                                <i class="bi bi-shield-check"></i> A / A' / B (≥50s) / C (≤50s) · TỰ ĐỘNG BÙ VỐN x_t
+                                <i class="bi bi-shield-check"></i> A / A' / B (≤50s) / C (≥50s) · TỰ ĐỘNG BÙ VỐN x_t
                             </span>
                         </div>
                         <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">
                             Chuỗi Đầu / Đít Đang Diễn Ra (A · A' · B · C) &amp; Thuần Đ–T Pro V3 — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
                         </h1>
                         <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                            Mỗi dạng chuỗi Đầu/Đít thuần (3–6N, 3+4N, Chỉ 3N, Chỉ 4N) gồm đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (≥50s) · C (≤50s)</strong>, bắt buộc <strong class="text-amber-300">bỏ qua tất cả ngày đánh ≥ 84 số</strong>, tự động tính và áp dụng hệ số tăng đánh <strong class="text-emerald-300">x_t</strong> sau ngày thua trực tiếp trong Nhật Ký Đối Soát &amp; Dự Đoán Hôm Nay.
+                            Mỗi dạng chuỗi Đầu/Đít thuần (3–6N, 3+4N, Chỉ 3N, Chỉ 4N) gồm đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (Đảo ≥50s → ≤50s) · C (Ngược của B → ≥50s)</strong>, bắt buộc <strong class="text-amber-300">bỏ qua tất cả ngày đánh ≥ 84 số</strong>, tự động tính và áp dụng hệ số tăng đánh <strong class="text-emerald-300">x_t</strong> sau ngày thua trực tiếp trong Nhật Ký Đối Soát &amp; Dự Đoán Hôm Nay.
                         </p>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
@@ -696,7 +696,7 @@
 
         const isChain = mode.kind === 'CHAIN';
         const curChainBase = isChain ? mode.baseId : 'all_3456';
-        const curVariant = isChain ? mode.variant : 'C';
+        const curVariant = isChain ? mode.variant : 'B';
 
         let statusTitle = '';
         if (mode.played) {
@@ -732,7 +732,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
-                                <i class="bi bi-funnel-fill"></i> BỘ LỌC THUẦN ĐẦU / ĐÍT · 4 PHƯƠNG ÁN A / A' / B (≥50s) / C (≤50s) + PRO V3
+                                <i class="bi bi-funnel-fill"></i> BỘ LỌC THUẦN ĐẦU / ĐÍT · 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) + PRO V3
                             </span>
                             <h2 class="mt-1.5 text-lg sm:text-xl font-black text-slate-900">
                                 ${esc(mode.name)} — Kỳ ${fmtIsoVi(d.targetDate)}
@@ -764,7 +764,7 @@
                             <div class="flex flex-wrap gap-1.5">
                                 ${(d.chainBaseSpecs || []).map(sp => {
                                     const activeBase = isChain && curChainBase === sp.baseId;
-                                    const vDef = VARIANT_DEFS.find(v => v.code === curVariant) || VARIANT_DEFS[3];
+                                    const vDef = VARIANT_DEFS.find(v => v.code === curVariant) || VARIANT_DEFS[2];
                                     return `<button type="button" data-mode-id="${esc(sp.baseId + vDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.baseName)}</button>`;
                                 }).join('')}
                             </div>
@@ -773,9 +773,9 @@
                                 ${VARIANT_DEFS.map(v => {
                                     const targetId = curChainBase + v.suffix;
                                     const activeV = isChain && curVariant === v.code;
-                                    const pillCls = v.code === 'C'
+                                    const pillCls = v.code === 'B'
                                         ? (activeV ? 'bg-emerald-700 text-white border-emerald-800' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100')
-                                        : (v.code === 'B'
+                                        : (v.code === 'C'
                                             ? (activeV ? 'bg-sky-700 text-white border-sky-800' : 'bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100')
                                             : (v.code === 'A_INV'
                                                 ? (activeV ? 'bg-violet-700 text-white border-violet-800' : 'bg-violet-50 text-violet-900 border-violet-300 hover:bg-violet-100')
@@ -949,7 +949,7 @@
                 <!-- TABLE 1: 16 CHAIN VARIANTS -->
                 <div class="border-t border-slate-300 bg-white">
                     <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-indigo-950">
-                        <span><i class="bi bi-table text-indigo-700 mr-1"></i>So Sánh 16 Biến Thể Chuỗi Đầu–Đít Thuần: A · A' · B (≥50s) · C (≤50s) — 20 Năm Strict PIT · Bỏ ≥ 84s</span>
+                        <span><i class="bi bi-table text-indigo-700 mr-1"></i>So Sánh 16 Biến Thể Chuỗi Đầu–Đít Thuần: A · A' · B (≤50s) · C (≥50s) — 20 Năm Strict PIT · Bỏ ≥ 84s</span>
                         <span class="font-mono text-[10px] text-indigo-800">Nhấn dòng bất kỳ để chọn phương pháp &amp; tự động bù vốn x_t</span>
                     </div>
                     <div class="overflow-x-auto custom-scrollbar">
@@ -977,8 +977,8 @@
                                     const xWin1 = PAYOUT_84 / (PAYOUT_84 - kAvg);
                                     const isSel = row.id === state.activeMode;
                                     const isGroupStart = idx % 4 === 0 && idx > 0;
-                                    const vCls = row.variant === 'C' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                        : (row.variant === 'B' ? 'bg-sky-100 text-sky-900 border border-sky-300'
+                                    const vCls = row.variant === 'B' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                        : (row.variant === 'C' ? 'bg-sky-100 text-sky-900 border border-sky-300'
                                             : (row.variant === 'A_INV' ? 'bg-violet-100 text-violet-900 border border-violet-300' : 'bg-slate-200 text-slate-900 border border-slate-300'));
                                     return `
                                         <tr data-mode-id="${esc(row.id)}" class="cursor-pointer transition ${isGroupStart ? 'border-t-2 border-slate-400' : ''} ${isSel ? 'ring-2 ring-inset ring-indigo-500 font-semibold' : ''}">
@@ -1537,8 +1537,8 @@
         let variantLogicText = '';
         if (modeMeta.variant === 'A') variantLogicText = `Phương án A (Gốc) đánh trực tiếp ${m.betCount} số còn lại sau loại trừ.`;
         else if (modeMeta.variant === 'A_INV') variantLogicText = `Phương án A' (Đảo) đổi ngược toàn bộ ${m.betCount} số bị loại ở A thành Dàn Đánh và chuyển ${m.excludedCount} số còn lại thành Dàn Loại.`;
-        else if (modeMeta.variant === 'B') variantLogicText = `Phương án B (≥50s) tự động chọn phía nhiều số hơn làm Dàn Đánh: hôm nay ${m.isInvertedToday ? 'phần loại có ≥50 số nên ĐẢO sang đánh' : 'dàn gốc đã có ≥50 số nên GIỮ NGUYÊN'} (${m.betCount} số đánh / ${m.excludedCount} số loại).`;
-        else if (modeMeta.variant === 'C') variantLogicText = `Phương án C (≤50s) là bản đảo của B (luôn đánh phía ≤50 số để giữ hệ số phình vốn nhỏ): hôm nay đánh ${m.betCount} số, loại ${m.excludedCount} số.`;
+        else if (modeMeta.variant === 'B') variantLogicText = `Phương án B (≤50s) chỉ đảo những ngày A có ≥50 số đánh sang thành loại (${m.isInvertedToday ? 'hôm nay dàn gốc ≥50s nên ĐẢO để lấy ≤50s đánh' : 'hôm nay dàn gốc <50s nên GIỮ NGUYÊN'}): đánh ${m.betCount} số / loại ${m.excludedCount} số.`;
+        else if (modeMeta.variant === 'C') variantLogicText = `Phương án C (≥50s) là bản ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại): hôm nay đánh ${m.betCount} số, loại ${m.excludedCount} số.`;
 
         let stakingLogicText = '';
         if (!m.played) {
@@ -1615,8 +1615,8 @@
                 chainExplain = `Lấy chuỗi Đầu & Đít từ 2→5 ngày gần nhất tới ĐB <b>${esc(d.latestSpecial)}</b> (${fmtIsoVi(d.latestDate)}), lọc các chữ số có tỷ lệ gãy ≥ mốc hòa vốn 1:84 (3N ≥96%, 4N ≥92%, 5N ≥91%, 6N ≥90.5%) → được <b>${tm.excludedHeads.length} Đầu</b> (${tm.excludedHeads.join(', ') || 'Không'}) và <b>${tm.excludedTails.length} Đít</b> (${tm.excludedTails.join(', ') || 'Không'}). `;
                 if (modeMeta.variant === 'A') chainExplain += `<b>PA A (Gốc)</b> giữ phần còn lại <b>${tm.betCount} số</b> để đánh và loại <b>${tm.excludedCount} số</b>.`;
                 else if (modeMeta.variant === 'A_INV') chainExplain += `<b>PA A' (Đảo)</b> lấy chính ${tm.betCount} số bị loại ở A làm <b>Dàn Đánh</b> và ${tm.excludedCount} số còn lại làm <b>Dàn Loại</b>.`;
-                else if (modeMeta.variant === 'B') chainExplain += `<b>PA B (≥50s)</b> chọn phía nhiều số hơn làm Dàn Đánh (${tm.isInvertedToday ? 'phần loại có ≥50 số nên ĐẢO sang đánh' : 'dàn gốc đã có ≥50 số nên GIỮ NGUYÊN'}): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
-                else chainExplain += `<b>PA C (≤50s)</b> đánh phía ít số hơn (đảo của B) để vốn nhẹ và hệ số phình thấp: đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
+                else if (modeMeta.variant === 'B') chainExplain += `<b>PA B (≤50s)</b> chỉ đảo khi dàn gốc A có ≥50 số đánh (${tm.isInvertedToday ? 'hôm nay dàn gốc ≥50s nên ĐẢO thành ≤50s đánh' : 'hôm nay dàn gốc <50s nên GIỮ NGUYÊN'}): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
+                else chainExplain += `<b>PA C (≥50s)</b> lấy ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
             } else {
                 chainExplain = `Hệ thống chấm điểm <b>Thuần Đ–T Pro V3</b> trên ${tm.excludedHeads.length} Đầu loại (${tm.excludedHeads.join(', ') || 'Không'}) và ${tm.excludedTails.length} Đít loại (${tm.excludedTails.join(', ') || 'Không'})${tm.excludedExtraNums?.length ? ` + cắt ${tm.excludedExtraNums.length} số Bayes20` : ''} → đánh <b>${tm.betCount} số</b>.`;
             }
@@ -2111,7 +2111,7 @@
             const json = await resp.json();
             if (!json || !json.success) throw new Error(json?.error || 'Không tải được dữ liệu chuỗi Đầu/Đít.');
             state.data = json;
-            state.activeMode = json.defaultModeId || 'all_3456_c';
+            state.activeMode = json.defaultModeId || 'all_3456_b';
             applyPreset('2026');
             syncRecoveryDefaultsFromMode(true);
             render(false);

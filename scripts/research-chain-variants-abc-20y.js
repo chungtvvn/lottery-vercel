@@ -8,8 +8,8 @@
  * Quy tắc:
  *   - A  (Gốc) : Đánh dàn còn lại sau khi loại Đầu/Đít đạt ngưỡng chuỗi
  *   - A' (Đảo) : Đổi toàn bộ số loại trừ của A thành số đánh (Bet_A' = Excl_A)
- *   - B  (≥50s): Nếu số lượng số đánh của A >= 50 thì giữ làm số đánh; nếu < 50 thì đổi Excl_A (>=50s) thành số đánh
- *   - C  (≤50s): Đổi toàn bộ số loại trừ của B thành số đánh (Bet_C = Excl_B, luôn <= 50s)
+ *   - B  (≤50s): Chỉ đảo những ngày A có số đánh >= 50 sang thành loại (lấy phần <= 50 làm đánh), < 50 giữ nguyên
+ *   - C  (≥50s): Ngược lại hoàn toàn của B (đổi số đánh của B thành loại và phần còn lại làm số đánh, >= 50s)
  *   - BẮT BUỘC BỎ QUA mọi ngày có số lượng số đánh >= 84 (hoặc = 0) vì 1 ăn 84 không thể có lãi!
  *
  * Đồng thời kiểm định:
@@ -172,12 +172,12 @@ function recordDay(tr, dStr, K, isWin) {
                 recordDay(trackers[`${m.id}__A`], dStr, K_A, winA);
                 // A': Inverse of A
                 recordDay(trackers[`${m.id}__A_INV`], dStr, E_A, !winA);
-                // B: Whichever side >= 50 becomes Bet
-                const useAForB = K_A >= 50;
-                const K_B = useAForB ? K_A : E_A;
-                const winB = useAForB ? winA : !winA;
+                // B: Chỉ đảo khi K_A >= 50 (thành <= 50s đánh); nếu K_A < 50 vẫn giữ nguyên
+                const invB = K_A >= 50;
+                const K_B = invB ? E_A : K_A;
+                const winB = invB ? !winA : winA;
                 recordDay(trackers[`${m.id}__B`], dStr, K_B, winB);
-                // C: Inverse of B (always <= 50)
+                // C: Ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại -> >= 50s)
                 const K_C = 100 - K_B;
                 const winC = !winB;
                 recordDay(trackers[`${m.id}__C`], dStr, K_C, winC);
@@ -187,10 +187,10 @@ function recordDay(tr, dStr, K, isWin) {
         for (const L of [3, 4, 5, 6]) { cH[L].inc(pH[L], actH); cT[L].inc(pT[L], actT); }
     }
 
-    console.log('=== KIỂM ĐỊNH 20 NĂM STRICT-PIT (2007–2026) — 4 PHƯƠNG ÁN A / A\' / B (≥50s) / C (≤50s) · BỎ QUA K ≥ 84 ===');
+    console.log('=== KIỂM ĐỊNH 20 NĂM STRICT-PIT (2007–2026) — 4 PHƯƠNG ÁN A / A\' / B (≤50s) / C (≥50s) · BỎ QUA K ≥ 84 ===');
     console.log('  Dạng & PA          | Đánh/Tổng (Bỏ≥84) | TB K  | Đúng% / NN% (z)    | 20Y 1:84 | 2026  | MaxW / MaxL (AvgW/L) | Đang | R1(KhôngTrần MaxVốn) | R2(Trần4N ROI/W/SL)');
     for (const m of BASE_MODES) {
-        for (const [v, vLbl] of [['A', 'A (Gốc)'], ['A_INV', "A' (Đảo)"], ['B', 'B (≥50s)'], ['C', 'C (≤50s)']]) {
+        for (const [v, vLbl] of [['A', 'A (Gốc)'], ['A_INV', "A' (Đảo)"], ['B', 'B (≤50s)'], ['C', 'C (≥50s)']]) {
             const tr = trackers[`${m.id}__${v}`];
             const wr = tr.played ? (tr.wins / tr.played) * 100 : 0;
             const er = tr.played ? (tr.expW / tr.played) * 100 : 0;
@@ -208,7 +208,7 @@ function recordDay(tr, dStr, K, isWin) {
         console.log('  ' + '-'.repeat(148));
     }
 
-    console.log('\n=== XÁC SUẤT THỰC NGHIỆM THẮNG SAU L KỲ THUA LIÊN TIẾP (all_3456 · B ≥50s & C ≤50s) ===');
+    console.log('\n=== XÁC SUẤT THỰC NGHIỆM THẮNG SAU L KỲ THUA LIÊN TIẾP (all_3456 · B ≤50s & C ≥50s) ===');
     for (const key of ['all_3456__B', 'all_3456__C', 'l4_only__B', 'l4_only__C']) {
         const tr = trackers[key];
         const parts = [];
