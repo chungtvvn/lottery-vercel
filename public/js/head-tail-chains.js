@@ -1,14 +1,14 @@
 /**
- * PURE HEAD / TAIL EXCLUSION PRO V3 & ORDERED CHAIN A / A' / B / C UI (/head-tail-chains)
- * ---------------------------------------------------------------------------------------
- * 100% THUẦN ĐẦU & ĐÍT (0% Tổng · Duy nhất tỷ lệ 1 ăn 84 · Bỏ qua tất cả ngày đánh > 75 số).
+ * PURE HEAD / TAIL EXCLUSION PRO V3, ORDERED CHAINS & HIGH-K ANTI-WINRATE A / A' / B / C UI (/head-tail-chains)
+ * -------------------------------------------------------------------------------------------------------------
+ * 100% THUẦN ĐẦU & ĐÍT (0% Tổng · Duy nhất tỷ lệ 1 ăn 84 · Tự chọn ngưỡng nghỉ > 75 hoặc ≥ 84 số).
  *
- * Nâng cấp v8:
- *   1. Giao diện sáng độ tương phản cao (.htc-light-card / .htc-clean-table), loại bỏ triệt để lỗi chữ trùng nền.
- *   2. Tự động tính hệ số tăng tiền x_t = (L_lỗ + π) / (84 − K_t) sau ngày thua và áp dụng trực tiếp
- *      vào từng dòng trong Nhật Ký Đối Soát (có thể bật/tắt 1 chạm giữa Tự động bù x_t và Đều tay 1×).
- *   3. Bổ sung ngay trên đầu Nhật Ký Đối Soát: Dòng Dự Đoán Kỳ Hiện Tại (targetDate) kèm so sánh
- *      4 phương án A / A' / B / C, nguyên dàn đánh (tiền từng số), dàn loại, hệ số x_t & giải thích chi tiết.
+ * Nâng cấp v11:
+ *   1. Bổ sung 5 dạng nghiên cứu 20 năm Strict-PIT "K-Lớn · Trúng Thấp Nhất" (anti_ht_94b_t50, anti_ht_96b_t50,
+ *      anti_head_80_t25, anti_ht_75_t50, anti_hotT_coldH_var) vào nhóm 1.
+ *   2. Phủ toàn bộ 4 phương án A (Gốc) · A' (Đảo) · B (≤50s) · C (≥50s) lên TẤT CẢ 14 dạng gốc = 56 chế độ.
+ *   3. Tự động bù vốn x_t = (L_lỗ + π) / (84 − K_t) sau ngày thua, bảng so sánh 56 chế độ có tab lọc nhóm &
+ *      hiển thị số liệu gốc chưa cắt cho các PA A có K > 75 / ≥ 84.
  */
 (function () {
     'use strict';
@@ -30,7 +30,8 @@
 
     const state = {
         data: null,
-        activeMode: 'all_3456_b',
+        activeMode: 'anti_ht_94b_t50_b',
+        compGroupFilter: 'ANTI_HIGH_K', // 'ANTI_HIGH_K' | 'CHAIN' | 'PRO_V3' | 'ALL'
         capKey: '75',              // Ngưỡng nghỉ: '75' (> 75 con) | '83' (≥ 84 con)
         budgetScale: 1.0,          // Chỉ cho Pro V3 FIXED_BUDGET (1.0 = 10M/ngày, 0.1 = 1M/ngày)
         belowLenFilter: 'ALL',     // 'ALL' | '3' | '4' | '5' | '6'
@@ -125,33 +126,29 @@
     }
 
     function getModeEntryForRow(row, modeMeta) {
-        if (!row || !row.m || !modeMeta) return null;
-        if (modeMeta.kind !== 'CHAIN' && row.m[modeMeta.id]) {
-            const raw = row.m[modeMeta.id];
-            return {
-                ...raw,
-                isInverted: false,
-                eHCount: (raw.h || []).length,
-                eTCount: (raw.t || []).length
-            };
-        }
-        if (modeMeta.kind !== 'CHAIN' || !modeMeta.baseId) return null;
+        if (!row || !row.m || !modeMeta || !modeMeta.baseId) return null;
         const base = row.m[modeMeta.baseId];
         if (!base) return null;
 
         const kA = base.k;
-        let useInverted = false;
-        if (modeMeta.variant === 'A_INV') useInverted = true;
-        else if (modeMeta.variant === 'B') useInverted = kA >= 50;
-        else if (modeMeta.variant === 'C') useInverted = kA < 50;
+        const eA = 100 - kA;
+        let flipA = false;
+        if (modeMeta.variant === 'A_INV') flipA = true;
+        else if (modeMeta.variant === 'B') flipA = kA >= 50;
+        else if (modeMeta.variant === 'C') flipA = kA < 50;
 
-        const k = useInverted ? base.e : base.k;
-        const e = useInverted ? base.k : base.e;
-        const w = useInverted ? !base.w : base.w;
-        const skipReason = k <= 0 ? 'ZERO_BET' : (k >= getMaxExcl() ? 'OVER_CAP' : null);
+        const k = flipA ? eA : kA;
+        const e = 100 - k;
+        const baseW = !!base.w;
+        const w = flipA ? !baseW : baseW;
+        const gs = base.gs || null;
+        const skipReason = k <= 0 ? 'ZERO_BET' : (k >= getMaxExcl() ? 'OVER_CAP' : gs);
         const played = skipReason === null;
-        const s = played ? k : 0;
-        const p84 = played ? (w ? (PAYOUT_84 - k) : -k) : 0;
+        const isUnionBet = modeMeta.baseInverted ? !flipA : flipA;
+        const useFixed = modeMeta.baseSizing === 'FIXED_BUDGET' && !flipA;
+        const hasBaseFixed = useFixed && base.s != null && base.s > 0;
+        const s = played ? (hasBaseFixed ? base.s : k) : 0;
+        const p84 = played ? (hasBaseFixed && base.p84 != null ? base.p84 : (w ? (PAYOUT_84 - k) : -k)) : 0;
         const baseH = base.h || [];
         const baseT = base.t || [];
 
@@ -159,12 +156,13 @@
             played, skipReason,
             h: baseH, t: baseT, b: base.b || [],
             e, k, w,
-            hw: useInverted ? !base.hw : base.hw,
-            tw: useInverted ? !base.tw : base.tw,
-            eHCount: useInverted ? (10 - baseH.length) : baseH.length,
-            eTCount: useInverted ? (10 - baseT.length) : baseT.length,
+            hw: flipA ? !base.hw : !!base.hw,
+            tw: flipA ? !base.tw : !!base.tw,
+            eHCount: isUnionBet ? (10 - baseH.length) : baseH.length,
+            eTCount: isUnionBet ? (10 - baseT.length) : baseT.length,
             s, p84,
-            isInverted: useInverted
+            isInverted: isUnionBet,
+            flippedFromA: flipA
         };
     }
 
@@ -536,10 +534,10 @@
                             </span>
                         </div>
                         <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">
-                            Chuỗi Đầu / Đít Đang Diễn Ra (A · A' · B · C) &amp; Thuần Đ–T Pro V3 — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
+                            K-Lớn Trúng Thấp · Chuỗi Đầu/Đít &amp; Thuần Đ–T Pro V3 (56 Chế Độ A · A' · B · C) — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
                         </h1>
                         <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                            Mỗi dạng chuỗi Đầu/Đít thuần (3–6N, 3+4N, Chỉ 3N, Chỉ 4N) gồm đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (Đảo ≥50s → ≤50s) · C (Ngược của B → ≥50s)</strong>, bắt buộc <strong class="text-amber-300">nghỉ không đánh khi dàn ${capSkipTxt()} số</strong> (có thể chọn ngưỡng &gt; 75 hoặc ≥ 84), tự động tính và áp dụng hệ số tăng đánh <strong class="text-emerald-300">x_t</strong> sau ngày thua trực tiếp trong Nhật Ký Đối Soát &amp; Dự Đoán Hôm Nay.
+                            Gồm <strong class="text-amber-300">5 dạng mới K-Lớn Trúng Thấp Nhất</strong> (nghiên cứu 20 năm Strict-PIT, đảo sang A'/B đạt <strong class="text-emerald-300">+1.63% đến +3.31% ROI 1:84 · 80/80 hoán vị</strong>), 4 dạng Chuỗi 3–6N và 5 dạng Thuần Đ–T Pro V3 — tất cả 14 dạng đều áp dụng đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (≤50s) · C (≥50s)</strong>, tùy chọn <strong class="text-amber-300">nghỉ khi dàn ${capSkipTxt()} số</strong> và tự động bù vốn <strong class="text-emerald-300">x_t</strong>.
                         </p>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
@@ -700,14 +698,15 @@
         const todayStakeDisp = (mode.played && tp) ? tp.stakeM : mode.dailyStakeM * (isFixed ? state.budgetScale : 1.0);
         const todayUnitDisp = (mode.played && tp) ? tp.unitM : (mode.betCount ? todayStakeDisp / mode.betCount : 0);
 
-        const isChain = mode.kind === 'CHAIN';
-        const curChainBase = isChain ? mode.baseId : 'all_3456';
-        const curVariant = isChain ? mode.variant : 'B';
+        const curGroup = mode.group || 'ANTI_HIGH_K';
+        const curBaseId = mode.baseId || 'anti_ht_94b_t50';
+        const curVariant = mode.variant || 'B';
+        const curVDef = VARIANT_DEFS.find(v => v.code === curVariant) || VARIANT_DEFS[2];
 
         let statusTitle = '';
         if (mode.played) {
             statusTitle = isFixed
-                ? `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (PRO V3 · NGÂN SÁCH ${fmtM(todayStakeDisp)}): Loại ${mode.excludedCount}s · Đánh ${mode.betCount} số`
+                ? `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (NGÂN SÁCH ${fmtM(todayStakeDisp)}): Loại ${mode.excludedCount}s · Đánh ${mode.betCount} số`
                 : `✅ ĐỦ ĐIỀU KIỆN VÀO LỆNH (${esc(mode.shortName)} · ${fmtMultX(todayX)}): Loại ${mode.excludedCount} số · Đánh ${mode.betCount} số (${fmtM(todayUnitDisp)}/số)`;
         } else if (mode.skipReason === 'OVER_CAP') {
             statusTitle = `⏸️ NGHỈ KỲ NÀY (ĐÁNH ${mode.betCount} SỐ ${capSkipTxt()}): Quy tắc ${capRuleTxt()}.`;
@@ -728,9 +727,16 @@
         const exclHSet = new Set(mode.excludedHeads || []);
         const exclTSet = new Set(mode.excludedTails || []);
 
-        const chainRows = (d.comparisonSummary || []).filter(r => r.kind === 'CHAIN');
-        const proRows = (d.comparisonSummary || []).filter(r => r.kind !== 'CHAIN');
-        const proModesOrder = (d.modesOrder || []).filter(m => m.kind !== 'CHAIN');
+        const allCompRows = d.comparisonSummary || [];
+        const compRows = state.compGroupFilter === 'ALL'
+            ? allCompRows
+            : allCompRows.filter(r => r.group === state.compGroupFilter);
+        const compGroupCounts = {
+            ANTI_HIGH_K: allCompRows.filter(r => r.group === 'ANTI_HIGH_K').length,
+            CHAIN: allCompRows.filter(r => r.group === 'CHAIN').length,
+            PRO_V3: allCompRows.filter(r => r.group === 'PRO_V3').length,
+            ALL: allCompRows.length
+        };
 
         return `
             <section class="bm-card htc-light-card overflow-hidden border-2 border-indigo-300">
@@ -738,7 +744,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
-                                <i class="bi bi-funnel-fill"></i> BỘ LỌC THUẦN ĐẦU / ĐÍT · 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) + PRO V3
+                                <i class="bi bi-funnel-fill"></i> TOÀN BỘ 14 DẠNG × 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) = 56 CHẾ ĐỘ (1 ĂN 84)
                             </span>
                             <h2 class="mt-1.5 text-lg sm:text-xl font-black text-slate-900">
                                 ${esc(mode.name)} — Kỳ ${fmtIsoVi(d.targetDate)}
@@ -758,55 +764,74 @@
                         `}
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng cho tất cả phương pháp, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
+                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng đồng bộ cho toàn bộ 56 chế độ, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
 
-                    <!-- GROUPED MODE SELECTOR -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                        <div class="lg:col-span-7 rounded-2xl border-2 ${isChain ? 'border-indigo-400 bg-white' : 'border-slate-300 bg-white'} p-3.5 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-[10px] font-black uppercase tracking-wider text-indigo-800">
-                                    <i class="bi bi-layers-fill mr-1"></i>1. Chuỗi Đầu–Đít Thuần (3–6N) × 4 Phương Án (Nghỉ ${capShort()})
+                    <!-- 3-GROUP MODE PICKER (14 BASES) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        <div class="rounded-2xl border-2 ${curGroup === 'ANTI_HIGH_K' ? 'border-rose-500 bg-white shadow-sm' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-rose-800">
+                                    <i class="bi bi-fire mr-1"></i>1. Nghiên Cứu Mới: K-Lớn · Trúng Thấp Nhất
                                 </span>
-                                <span class="text-[10px] font-mono text-slate-500">16 biến thể</span>
+                                <span class="text-[10px] font-mono text-slate-500">5×4 = 20</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${(d.antiBaseSpecs || []).map(sp => {
+                                    const activeBase = curBaseId === sp.baseId;
+                                    return `<button type="button" data-mode-id="${esc(sp.baseId + curVDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.shortBase)}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border-2 ${curGroup === 'CHAIN' ? 'border-indigo-500 bg-white shadow-sm' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-indigo-800">
+                                    <i class="bi bi-layers-fill mr-1"></i>2. Chuỗi Đầu–Đít Thuần (3–6N)
+                                </span>
+                                <span class="text-[10px] font-mono text-slate-500">4×4 = 16</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 ${(d.chainBaseSpecs || []).map(sp => {
-                                    const activeBase = isChain && curChainBase === sp.baseId;
-                                    const vDef = VARIANT_DEFS.find(v => v.code === curVariant) || VARIANT_DEFS[2];
-                                    return `<button type="button" data-mode-id="${esc(sp.baseId + vDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.baseName)}</button>`;
-                                }).join('')}
-                            </div>
-                            <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5">
-                                <span class="text-[10px] font-bold text-slate-600 mr-1">Phương án:</span>
-                                ${VARIANT_DEFS.map(v => {
-                                    const targetId = curChainBase + v.suffix;
-                                    const activeV = isChain && curVariant === v.code;
-                                    const pillCls = v.code === 'B'
-                                        ? (activeV ? 'bg-emerald-700 text-white border-emerald-800' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100')
-                                        : (v.code === 'C'
-                                            ? (activeV ? 'bg-sky-700 text-white border-sky-800' : 'bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100')
-                                            : (v.code === 'A_INV'
-                                                ? (activeV ? 'bg-violet-700 text-white border-violet-800' : 'bg-violet-50 text-violet-900 border-violet-300 hover:bg-violet-100')
-                                                : (activeV ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200')));
-                                    return `<button type="button" title="${esc(v.tip)}" data-mode-id="${esc(targetId)}" class="rounded-lg border px-2.5 py-1 text-[11px] font-black cursor-pointer transition ${pillCls}">${esc(v.short)}</button>`;
+                                    const activeBase = curBaseId === sp.baseId;
+                                    return `<button type="button" data-mode-id="${esc(sp.baseId + curVDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.shortBase)}</button>`;
                                 }).join('')}
                             </div>
                         </div>
 
-                        <div class="lg:col-span-5 rounded-2xl border-2 ${!isChain ? 'border-emerald-400 bg-white' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
+                        <div class="rounded-2xl border-2 ${curGroup === 'PRO_V3' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-black uppercase tracking-wider text-emerald-800">
-                                    <i class="bi bi-award-fill mr-1"></i>2. Thuần Đ–T Pro V3 (Dương 20Y · 0% Tổng)
+                                    <i class="bi bi-award-fill mr-1"></i>3. Thuần Đ–T Pro V3 (0% Tổng)
                                 </span>
-                                <span class="text-[10px] font-mono text-slate-500">5 chế độ</span>
+                                <span class="text-[10px] font-mono text-slate-500">5×4 = 20</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
-                                ${proModesOrder.map(m => {
-                                    const active = state.activeMode === m.id;
-                                    return `<button type="button" data-mode-id="${esc(m.id)}" class="bm-pill-btn ${active ? 'is-active' : ''}">${esc(m.shortName)}</button>`;
+                                ${(d.proBaseSpecs || []).map(sp => {
+                                    const activeBase = curBaseId === sp.baseId;
+                                    return `<button type="button" data-mode-id="${esc(sp.baseId + curVDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.shortBase)}</button>`;
                                 }).join('')}
                             </div>
                         </div>
+                    </div>
+
+                    <!-- UNIVERSAL 4-VARIANT SELECTOR FOR ACTIVE BASE -->
+                    <div class="rounded-2xl border-2 border-indigo-300 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-black text-slate-800"><i class="bi bi-shuffle text-indigo-700 mr-1"></i>Phương án cho <b class="text-indigo-800">${esc(mode.shortBase || mode.baseName)}</b>:</span>
+                            ${VARIANT_DEFS.map(v => {
+                                const targetId = curBaseId + v.suffix;
+                                const activeV = curVariant === v.code;
+                                const pillCls = v.code === 'B'
+                                    ? (activeV ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100')
+                                    : (v.code === 'C'
+                                        ? (activeV ? 'bg-sky-700 text-white border-sky-800 shadow-sm' : 'bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100')
+                                        : (v.code === 'A_INV'
+                                            ? (activeV ? 'bg-violet-700 text-white border-violet-800 shadow-sm' : 'bg-violet-50 text-violet-900 border-violet-300 hover:bg-violet-100')
+                                            : (activeV ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200')));
+                                return `<button type="button" title="${esc(v.tip)}" data-mode-id="${esc(targetId)}" class="rounded-lg border px-3 py-1.5 text-xs font-black cursor-pointer transition ${pillCls}">${esc(v.short)}</button>`;
+                            }).join('')}
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-600">B: đảo ngày A≥50s → ≤50s · C: ngược của B (≥50s)</span>
                     </div>
 
                     <!-- STATUS BANNER -->
@@ -910,15 +935,20 @@
                         <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
                             <div class="rounded-xl bg-white border ${s20.roi84 >= 0 ? 'border-emerald-400' : 'border-slate-300'} p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-slate-600 uppercase">Lãi/Lỗ &amp; ROI 1:84 (20Y)</div>
-                                <div class="font-black ${s20.profit84M >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(s20.profit84M, true, isFixed ? state.budgetScale : 1)} (${fmtPct(s20.roi84, true)})</div>
-                                <div class="text-[10px] text-slate-700">z=${s20.zScore >= 0 ? '+' : ''}${s20.zScore} · 2026: <b class="${s26.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtPct(s26.roi84, true)}</b></div>
+                                ${s20.playedDays === 0 && s20.raw20Y?.days > 0 ? `
+                                    <div class="font-black text-amber-800">0k chơi (cắt ${capShort()})</div>
+                                    <div class="text-[10px] text-rose-700 font-bold">Gốc ${s20.raw20Y.avgK}s: ${s20.raw20Y.winRate}% (z=${s20.raw20Y.zScore >= 0 ? '+' : ''}${s20.raw20Y.zScore})</div>
+                                ` : `
+                                    <div class="font-black ${s20.profit84M >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(s20.profit84M, true, isFixed ? state.budgetScale : 1)} (${fmtPct(s20.roi84, true)})</div>
+                                    <div class="text-[10px] text-slate-700">z=${s20.zScore >= 0 ? '+' : ''}${s20.zScore} · 2026: <b class="${s26.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtPct(s26.roi84, true)}</b></div>
+                                `}
                             </div>
                             <div class="rounded-xl bg-white border border-slate-300 p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-slate-600 uppercase">Thắng / Thua / Kỳ Chơi (20Y)</div>
                                 <div class="font-black text-slate-900">
                                     <span class="text-emerald-700">${s20.wins}W</span> / <span class="text-rose-700">${s20.losses}L</span> / <span class="text-indigo-800">${s20.playedDays}k</span>
                                 </div>
-                                <div class="text-[10px] text-slate-700">Tổng ${s20.totalDays}k · Nghỉ ${capShort()}: <b class="text-amber-700">${s20.skippedGt75}k</b> · Lãi: <b>${s20.profitableYears84}/${s20.totalYears}N</b></div>
+                                <div class="text-[10px] text-slate-700">${s20.playedDays === 0 && s20.raw20Y?.days > 0 ? `Gốc chưa cắt: ${s20.raw20Y.wins}W/${s20.raw20Y.losses}L/${s20.raw20Y.days}k` : `Tổng ${s20.totalDays}k · Nghỉ ${capShort()}: ${s20.skippedGt75}k · Lãi: ${s20.profitableYears84}/${s20.totalYears}N`}</div>
                             </div>
                             <div class="rounded-xl bg-blue-50 border border-blue-300 p-2.5">
                                 <div class="font-sans text-[10px] font-bold text-blue-900 uppercase">ĐẦU riêng đúng / NN</div>
@@ -956,17 +986,28 @@
                     </div>
                 </div>
 
-                <!-- TABLE 1: 16 CHAIN VARIANTS -->
+                <!-- UNIFIED 56-MODE COMPARISON TABLE WITH 4 GROUP FILTER TABS -->
                 <div class="border-t border-slate-300 bg-white">
-                    <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-indigo-950">
-                        <span><i class="bi bi-table text-indigo-700 mr-1"></i>So Sánh 16 Biến Thể Chuỗi Đầu–Đít Thuần: A · A' · B (≤50s) · C (≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}</span>
-                        <span class="font-mono text-[10px] text-indigo-800">Nhấn dòng bất kỳ để chọn phương pháp &amp; tự động bù vốn x_t</span>
+                    <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2.5 text-xs font-black text-indigo-950">
+                        <div>
+                            <i class="bi bi-table text-indigo-700 mr-1"></i>Bảng So Sánh 56 Chế Độ (14 Dạng × A · A' · B ≤50s · C ≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${[
+                                ['ANTI_HIGH_K', `🔥 K-Lớn Trúng Thấp (${compGroupCounts.ANTI_HIGH_K})`],
+                                ['CHAIN', `🔗 Chuỗi 3–6N (${compGroupCounts.CHAIN})`],
+                                ['PRO_V3', `🏆 Pro V3 (${compGroupCounts.PRO_V3})`],
+                                ['ALL', `📋 Tất cả (${compGroupCounts.ALL})`]
+                            ].map(([gk, glbl]) => `
+                                <button type="button" data-comp-group="${gk}" class="rounded-lg border px-2.5 py-1 text-[11px] font-black cursor-pointer transition ${state.compGroupFilter === gk ? 'bg-indigo-700 text-white border-indigo-800' : 'bg-white text-slate-800 border-slate-300 hover:bg-indigo-100'}">${glbl}</button>
+                            `).join('')}
+                        </div>
                     </div>
                     <div class="overflow-x-auto custom-scrollbar">
                         <table class="htc-clean-table bm-table w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr>
-                                    <th class="py-2 pl-4 pr-2">Dạng Chuỗi &amp; Phương Án</th>
+                                    <th class="py-2 pl-4 pr-2">Dạng &amp; Phương Án</th>
                                     <th class="py-2 px-2 text-center">Thắng / Thua / Kỳ Chơi</th>
                                     <th class="py-2 px-2 text-center">Đúng vs NN (z)</th>
                                     <th class="py-2 px-2 text-right">20Y Lãi / ROI (1:84)</th>
@@ -978,114 +1019,76 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                ${chainRows.map((row, idx) => {
+                                ${compRows.map((row, idx) => {
                                     const a = row.stats20Y || {}, b = row.stats2026 || {}, st = a.streaks || {};
+                                    const raw = a.raw20Y || {};
                                     const wGte2 = countRunsGte2(st.winHistogram);
                                     const lGte2 = countRunsGte2(st.lossHistogram);
+                                    const hasPlayed = (a.playedDays || 0) > 0;
                                     const kAvg = Math.max(1, Math.min(83, Math.round(Number(a.avgPlayNums) || 40)));
-                                    const xBe = kAvg / (PAYOUT_84 - kAvg);
-                                    const xWin1 = PAYOUT_84 / (PAYOUT_84 - kAvg);
+                                    const xBe = hasPlayed ? (kAvg / (PAYOUT_84 - kAvg)) : Infinity;
+                                    const xWin1 = hasPlayed ? (PAYOUT_84 / (PAYOUT_84 - kAvg)) : Infinity;
                                     const isSel = row.id === state.activeMode;
                                     const isGroupStart = idx % 4 === 0 && idx > 0;
+                                    const rSc = row.sizing === 'FIXED_BUDGET' ? state.budgetScale : 1.0;
                                     const vCls = row.variant === 'B' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                                         : (row.variant === 'C' ? 'bg-sky-100 text-sky-900 border border-sky-300'
                                             : (row.variant === 'A_INV' ? 'bg-violet-100 text-violet-900 border border-violet-300' : 'bg-slate-200 text-slate-900 border border-slate-300'));
+                                    const gTag = row.group === 'ANTI_HIGH_K' ? 'bg-rose-100 text-rose-900' : (row.group === 'PRO_V3' ? 'bg-emerald-100 text-emerald-900' : 'bg-indigo-100 text-indigo-900');
                                     return `
-                                        <tr data-mode-id="${esc(row.id)}" class="cursor-pointer transition ${isGroupStart ? 'border-t-2 border-slate-400' : ''} ${isSel ? 'ring-2 ring-inset ring-indigo-500 font-semibold' : ''}">
+                                        <tr data-mode-id="${esc(row.id)}" class="cursor-pointer transition ${isGroupStart ? 'border-t-2 border-slate-400' : ''} ${isSel ? 'ring-2 ring-inset ring-indigo-600 font-semibold' : ''}">
                                             <td class="py-2 pl-4 pr-2 whitespace-nowrap">
                                                 <div class="flex items-center gap-1.5">
                                                     <span class="rounded px-1.5 py-0.5 text-[10px] font-black ${vCls}">${esc(row.variantBadge)}</span>
-                                                    <span class="font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.baseName)}</span>
+                                                    ${state.compGroupFilter === 'ALL' ? `<span class="rounded px-1 py-0.2 text-[9px] font-black ${gTag}">${row.group === 'ANTI_HIGH_K' ? 'K-LỚN' : (row.group === 'PRO_V3' ? 'PRO V3' : 'CHUỖI')}</span>` : ''}
+                                                    <span class="font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.shortBase || row.baseName)}</span>
                                                 </div>
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <div>
-                                                    <b class="text-emerald-700">${a.wins}W</b>
+                                                ${hasPlayed ? `
+                                                    <div>
+                                                        <b class="text-emerald-700">${a.wins}W</b>
+                                                        <span class="text-slate-400">/</span>
+                                                        <b class="text-rose-700">${a.losses}L</b>
+                                                        <span class="text-slate-400">trên</span>
+                                                        <b>${a.playedDays}k</b>
+                                                    </div>
+                                                    <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s · <span class="text-amber-800">Bỏ ${a.skippedGt75}k</span></div>
+                                                ` : `
+                                                    <div class="text-amber-800 font-bold">0k chơi (Bỏ ${a.skippedGt75}k)</div>
+                                                    ${raw.days > 0 ? `<div class="text-[10px] text-slate-600">Gốc TB ${raw.avgK}s (${raw.days}k)</div>` : ''}
+                                                `}
+                                            </td>
+                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
+                                                ${hasPlayed ? `
+                                                    ${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span>
+                                                    <b class="${a.zScore >= 1.5 ? 'text-emerald-700' : (a.zScore <= -1.5 ? 'text-rose-700' : 'text-slate-700')}">(${a.zScore >= 0 ? '+' : ''}${a.zScore})</b>
+                                                ` : (raw.days > 0 ? `
+                                                    <span class="text-[10px] text-slate-500">Gốc:</span> ${raw.winRate}% <span class="text-slate-500">/ ${raw.avgK}%</span>
+                                                    <b class="${raw.zScore <= -1.5 ? 'text-rose-700' : (raw.zScore >= 1.5 ? 'text-emerald-700' : 'text-slate-700')}">(${raw.zScore >= 0 ? '+' : ''}${raw.zScore})</b>
+                                                ` : '—')}
+                                            </td>
+                                            <td class="py-2 px-2 text-right font-mono font-black ${!hasPlayed ? 'text-slate-500' : (a.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700')}">
+                                                ${hasPlayed ? `${fmtM(a.profit84M, true, rSc)} (${fmtPct(a.roi84, true)})` : `<span class="text-[10px] font-bold">Nghỉ ${capShort()}</span>`}
+                                            </td>
+                                            <td class="py-2 px-2 text-center whitespace-nowrap">${hasPlayed ? renderStreakBadge(st) : '<span class="text-slate-400">—</span>'}</td>
+                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
+                                                ${hasPlayed ? `
+                                                    <b class="text-emerald-700">${st.maxWinStreak ?? a.maxWinStreak}W</b>
                                                     <span class="text-slate-400">/</span>
-                                                    <b class="text-rose-700">${a.losses}L</b>
-                                                    <span class="text-slate-400">trên</span>
-                                                    <b>${a.playedDays}k</b>
-                                                </div>
-                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s · <span class="text-amber-800">Bỏ ${a.skippedGt75}k</span></div>
+                                                    <b class="text-rose-700">${st.maxLossStreak ?? a.maxLossStreak}L</b>
+                                                    <span class="text-[10px] text-slate-600">· ${a.profitableYears84}/${a.totalYears}N</span>
+                                                ` : '<span class="text-slate-400">—</span>'}
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                ${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span>
-                                                <b class="${a.zScore >= 1.5 ? 'text-emerald-700' : (a.zScore < 0 ? 'text-rose-700' : 'text-slate-700')}">(${a.zScore >= 0 ? '+' : ''}${a.zScore})</b>
-                                            </td>
-                                            <td class="py-2 px-2 text-right font-mono font-black ${a.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(a.profit84M, true, 1.0)} (${fmtPct(a.roi84, true)})</td>
-                                            <td class="py-2 px-2 text-center whitespace-nowrap">${renderStreakBadge(st)}</td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <b class="text-emerald-700">${st.maxWinStreak ?? a.maxWinStreak}W</b>
-                                                <span class="text-slate-400">/</span>
-                                                <b class="text-rose-700">${st.maxLossStreak ?? a.maxLossStreak}L</b>
-                                                <span class="text-[10px] text-slate-600">(${st.avgWinStreak ?? 0}/${st.avgLossStreak ?? 0})</span>
+                                                ${hasPlayed ? `<b class="text-emerald-700">${wGte2}</b><span class="text-slate-400">/</span><b class="text-rose-700">${lGte2}</b>` : '<span class="text-slate-400">—</span>'}
                                             </td>
                                             <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <b class="text-emerald-700">${wGte2}</b>
-                                                <span class="text-slate-400">/</span>
-                                                <b class="text-rose-700">${lGte2}</b>
+                                                ${hasPlayed ? `<b class="${xBe <= 1.2 ? 'text-emerald-700' : (xBe >= 3 ? 'text-rose-700' : 'text-indigo-800')}">${fmtMultX(xBe)}</b><span class="text-slate-400">/</span><span class="text-slate-700">${fmtMultX(xWin1)}</span>` : '<span class="text-slate-400">—</span>'}
                                             </td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <b class="${xBe <= 1.2 ? 'text-emerald-700' : (xBe >= 3 ? 'text-rose-700' : 'text-indigo-800')}">${fmtMultX(xBe)}</b>
-                                                <span class="text-slate-400">/</span>
-                                                <span class="text-slate-700">${fmtMultX(xWin1)}</span>
+                                            <td class="py-2 pl-2 pr-4 text-right font-mono font-black ${!hasPlayed || (b.playedDays || 0) === 0 ? 'text-slate-500' : (b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700')}">
+                                                ${(b.playedDays || 0) > 0 ? fmtPct(b.roi84, true) : '—'}
                                             </td>
-                                            <td class="py-2 pl-2 pr-4 text-right font-mono font-black ${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtPct(b.roi84, true)}</td>
-                                        </tr>
-                                    `;
-                                }).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- TABLE 2: 5 PRO V3 POSITIVE-EDGE MODES -->
-                <div class="border-t border-slate-300 bg-white">
-                    <div class="px-5 py-3 bg-emerald-50 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-emerald-950">
-                        <span><i class="bi bi-award-fill text-emerald-700 mr-1"></i>Đối Chiếu: 5 Chế Độ Thuần Đầu–Đít Pro V3 (Dương Kỳ Vọng 20 Năm · 0% Tổng · 1 Ăn 84)</span>
-                        <a href="/smooth-de-184" class="text-[11px] font-black text-emerald-800 hover:underline">Xem thêm Đề 3 Trục có Tổng (+12.6%) →</a>
-                    </div>
-                    <div class="overflow-x-auto custom-scrollbar">
-                        <table class="htc-clean-table bm-table w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr>
-                                    <th class="py-2 pl-4 pr-2">Nhóm &amp; Chế Độ Pro V3</th>
-                                    <th class="py-2 px-2 text-center">Thắng / Thua / Kỳ Chơi</th>
-                                    <th class="py-2 px-2 text-center">Đúng vs NN (z)</th>
-                                    <th class="py-2 px-2 text-right">20Y Lãi / ROI (1:84)</th>
-                                    <th class="py-2 px-2 text-center">Chuỗi Đang Diễn Ra</th>
-                                    <th class="py-2 px-2 text-center">Thắng Max / Thua Max</th>
-                                    <th class="py-2 pl-2 pr-4 text-right">2026 (1:84)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${proRows.map(row => {
-                                    const a = row.stats20Y || {}, b = row.stats2026 || {}, st = a.streaks || {};
-                                    const isSel = row.id === state.activeMode;
-                                    const rSc = row.sizing === 'FIXED_BUDGET' ? state.budgetScale : 1.0;
-                                    const badgeCls = row.kind === 'PURE_HT_V3' ? 'bg-emerald-100 text-emerald-900' : (row.kind === 'HEAD_ONLY_V3' ? 'bg-blue-100 text-blue-900' : 'bg-purple-100 text-purple-900');
-                                    return `
-                                        <tr data-mode-id="${esc(row.id)}" class="cursor-pointer transition ${isSel ? 'ring-2 ring-inset ring-emerald-600 font-semibold' : ''}">
-                                            <td class="py-2 pl-4 pr-2">
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="rounded px-1.5 py-0.5 text-[9px] font-black ${badgeCls}">${esc(row.axisGroup)}</span>
-                                                    <span class="font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.shortName)}</span>
-                                                </div>
-                                            </td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <div><b class="text-emerald-700">${a.wins}W</b> / <b class="text-rose-700">${a.losses}L</b> / <b>${a.playedDays}k</b></div>
-                                                <div class="text-[10px] text-slate-600">TB ${a.avgPlayNums}s</div>
-                                            </td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">${a.winRate}% <span class="text-slate-500">/ ${a.expectedWinRate}%</span> <b class="${a.zScore >= 2 ? 'text-emerald-700' : 'text-slate-700'}">(${a.zScore >= 0 ? '+' : ''}${a.zScore})</b></td>
-                                            <td class="py-2 px-2 text-right font-mono font-black ${a.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtM(a.profit84M, true, rSc)} (${fmtPct(a.roi84, true)})</td>
-                                            <td class="py-2 px-2 text-center whitespace-nowrap">${renderStreakBadge(st)}</td>
-                                            <td class="py-2 px-2 text-center font-mono whitespace-nowrap">
-                                                <b class="text-emerald-700">${st.maxWinStreak ?? a.maxWinStreak}W</b>
-                                                <span class="text-slate-400">/</span>
-                                                <b class="text-rose-700">${st.maxLossStreak ?? a.maxLossStreak}L</b>
-                                                <span class="text-[10px] text-slate-600">· ${a.profitableYears84}/${a.totalYears}N</span>
-                                            </td>
-                                            <td class="py-2 pl-2 pr-4 text-right font-mono font-black ${b.roi84 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtPct(b.roi84, true)}</td>
                                         </tr>
                                     `;
                                 }).join('')}
@@ -1543,59 +1546,24 @@
         const modeMeta = tp?.modeMeta;
         if (!m || !modeMeta) return '';
 
-        // Compare all 4 variants A / A' / B / C of the active chain base (or all_3456 if Pro mode active)
-        const baseIdForStrip = modeMeta.kind === 'CHAIN' ? modeMeta.baseId : 'all_3456';
+        // Compare all 4 variants A / A' / B / C of the currently active base (across ALL 14 bases!)
+        const baseIdForStrip = modeMeta.baseId || 'anti_ht_94b_t50';
         const stripPlans = VARIANT_DEFS.map(v => {
             const vid = baseIdForStrip + v.suffix;
             const vSim = vid === state.activeMode ? activeSim : simulateModeLedger(vid);
             return { v, vid, vSim, vp: vSim?.todayPlan };
         });
 
-        const priChains = (d.today?.priorityChainsAboveBreakeven || []).filter(x => x.qualifiesExclusion);
-        const isAuto = state.stakingPolicy === 'AUTO_REC';
-        const hasPrevLoss = tp.cumLossBeforeToday > 0;
-        const isFixed = modeMeta.sizing === 'FIXED_BUDGET';
-
-        // Detailed step-by-step plain Vietnamese explanation for targetDate
-        const chainOriginText = modeMeta.kind === 'CHAIN'
-            ? `Từ dữ liệu 7 kỳ gần nhất tới ngày ${fmtIsoVi(d.latestDate)} (ĐB ${d.latestSpecial}), hệ thống quét toàn bộ chuỗi lịch sử (2005–${d.latestDate.slice(0, 4)}) đạt chuẩn hòa vốn 1:84 → khóa ${m.excludedHeads.length} Đầu gốc (${m.excludedHeads.length ? m.excludedHeads.join(', ') : 'Không'}) và ${m.excludedTails.length} Đít gốc (${m.excludedTails.length ? m.excludedTails.join(', ') : 'Không'}), tạo ra dàn gốc A gồm ${m.isInvertedToday ? m.betCount : m.excludedCount} số loại và ${m.isInvertedToday ? m.excludedCount : m.betCount} số đánh.`
-            : `Bộ lọc Thuần Đ–T Pro V3 chấm điểm 10 Đầu & 10 Đít độc lập (z-score Gap, EMA nóng/lạnh, Linear PIT, Chuỗi 3–4N), chọn loại ${m.excludedHeads.length} Đầu (${m.excludedHeads.join(', ') || '—'}) và ${m.excludedTails.length} Đít (${m.excludedTails.join(', ') || '—'})${m.excludedExtraNums?.length ? ` + cắt ${m.excludedExtraNums.length} số Bayes20` : ''}.`;
-
-        let variantLogicText = '';
-        if (modeMeta.variant === 'A') variantLogicText = `Phương án A (Gốc) đánh trực tiếp ${m.betCount} số còn lại sau loại trừ.`;
-        else if (modeMeta.variant === 'A_INV') variantLogicText = `Phương án A' (Đảo) đổi ngược toàn bộ ${m.betCount} số bị loại ở A thành Dàn Đánh và chuyển ${m.excludedCount} số còn lại thành Dàn Loại.`;
-        else if (modeMeta.variant === 'B') variantLogicText = `Phương án B (≤50s) chỉ đảo những ngày A có ≥50 số đánh sang thành loại (${m.isInvertedToday ? 'hôm nay dàn gốc ≥50s nên ĐẢO để lấy ≤50s đánh' : 'hôm nay dàn gốc <50s nên GIỮ NGUYÊN'}): đánh ${m.betCount} số / loại ${m.excludedCount} số.`;
-        else if (modeMeta.variant === 'C') variantLogicText = `Phương án C (≥50s) là bản ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại): hôm nay đánh ${m.betCount} số, loại ${m.excludedCount} số.`;
-
-        let stakingLogicText = '';
-        if (!m.played) {
-            stakingLogicText = m.skipReason === 'OVER_CAP'
-                ? `Kỳ ${fmtIsoVi(d.targetDate)} có K = ${m.betCount} số (${capSkipTxt()}) nên NGHỈ theo quy tắc ${capRuleTxt()}. Giữ nguyên lỗ chờ ${fmtM(tp.cumLossBeforeToday)} sang kỳ sau.`
-                : `Kỳ ${fmtIsoVi(d.targetDate)} tạm nghỉ theo bộ lọc (K = ${m.betCount}s), giữ nguyên vốn và trạng thái chuỗi.`;
-        } else if (!isAuto) {
-            stakingLogicText = `Đang bật chế độ ĐỀU TAY 1.00×: đánh cố định ${fmtM(tp.unitM)}/số × ${m.betCount} số = ${fmtM(tp.stakeM)}. Nếu trúng thu ${fmtM(tp.grossM)} (lãi ngày +${fmtM(tp.grossM - tp.stakeM)}).`;
-        } else if (!hasPrevLoss) {
-            stakingLogicText = `Đang sạch lỗ (L_lỗ = 0M) nên vào mức gốc 1.00×: đánh ${fmtM(tp.unitM)}/số × ${m.betCount} số = ${fmtM(tp.stakeM)}. Nếu trúng thu ${fmtM(tp.grossM)}, lãi ngày +${fmtM(tp.grossM - tp.stakeM)}.`;
-        } else if (tp.heldHighK) {
-            stakingLogicText = `Cảnh báo K=${m.betCount} vượt ngưỡng an toàn ${state.recCapK}, tạm giữ 1.00× = ${fmtM(tp.stakeM)}.`;
-        } else {
-            const netBasePer1x = (m.dailyStakeM * tp.sc) * (PAYOUT_84 / m.betCount - 1);
-            const rawX = (tp.cumLossBeforeToday + (Number(state.recTargetM) || 0)) / netBasePer1x;
-            const capNote = (state.recMin1x && rawX < 1.0)
-                ? `Công thức yêu cầu ${fmtMultX(rawX)} để hòa vốn, nhưng đang bật giữ tối thiểu 1.00× nên vào ${fmtMultX(tp.x)} (${fmtM(tp.unitM)}/số × ${m.betCount}s = ${fmtM(tp.stakeM)}). Nếu trúng thu ${fmtM(tp.grossM)}, bù sạch lỗ cũ -${fmtM(tp.cumLossBeforeToday)} và còn DƯ ${fmtM(tp.netProfitIfWinAfterLoss, true)}!`
-                : `Chuỗi thua trước đang lỗ L_lỗ = ${fmtM(tp.cumLossBeforeToday)} (bước ${tp.recStepBeforeToday}), mục tiêu lãi π = +${fmtM(state.recTargetM)}. Hệ số tự động: x_t = (${fmtM(tp.cumLossBeforeToday)} + ${fmtM(state.recTargetM)}) / ${fmtM(netBasePer1x)} = ${fmtMultX(tp.x)} → Đánh ${fmtM(tp.unitM)}/số × ${m.betCount} số = Tổng vốn ${fmtM(tp.stakeM)}. Nếu TRÚNG hôm nay thu về ${fmtM(tp.grossM)}, bù sạch 100% vốn các ngày thua trước (-${fmtM(tp.cumLossBeforeToday)}) và ${tp.netProfitIfWinAfterLoss >= 0 ? `LÃI RÒNG ${fmtM(tp.netProfitIfWinAfterLoss, true)}` : `còn ${fmtM(tp.netProfitIfWinAfterLoss, true)}`}!`;
-            stakingLogicText = rawX >= 0 ? capNote : '';
-        }
-
+        const baseTitleStrip = modeMeta.shortBase || modeMeta.baseName || baseIdForStrip;
         return `
             <!-- 4-VARIANT LIVE QUICK SUMMARY STRIP INSIDE LEDGER -->
             <div class="rounded-2xl border-2 border-amber-400 bg-amber-50/70 p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-xs font-black text-amber-950 flex items-center gap-1.5">
                         <i class="bi bi-broadcast text-rose-600 animate-pulse"></i>
-                        DỰ ĐOÁN NGÀY HIỆN TẠI (${fmtIsoVi(d.targetDate)} · TỪ ĐB ${esc(d.latestSpecial)} NGÀY ${fmtIsoVi(d.latestDate)}) — SO SÁNH NHANH A / A' / B / C
+                        DỰ ĐOÁN NGÀY HIỆN TẠI (${fmtIsoVi(d.targetDate)} · TỪ ĐB ${esc(d.latestSpecial)} NGÀY ${fmtIsoVi(d.latestDate)}) — 4 PA CỦA ${esc(baseTitleStrip)}
                     </div>
-                    <span class="font-mono text-[10px] font-black text-slate-700">Nhấn vào thẻ để xem chi tiết dàn &amp; nhật ký từng phương pháp</span>
+                    <span class="font-mono text-[10px] font-black text-slate-700">Nhấn vào thẻ để xem chi tiết dàn &amp; nhật ký từng phương án</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     ${stripPlans.map(({ v, vid, vSim, vp }) => {
@@ -1635,18 +1603,20 @@
         const baseIdForText = modeMeta?.kind === 'CHAIN' ? modeMeta.baseId : 'all_3456';
         const priChains = (d.today?.priorityChainsAboveBreakeven || []).filter(x => x.qualifiesExclusion);
 
-        // Build detailed pending explanation strings
+        // Build detailed pending explanation strings (for ALL 3 groups × 4 variants A / A' / B / C)
         let chainExplain = '';
         if (tm) {
-            if (modeMeta.kind === 'CHAIN') {
+            if (modeMeta.group === 'ANTI_HIGH_K') {
+                chainExplain = `<b>Dạng K-Lớn Trúng Thấp Nhất (Gốc A):</b> Gom tập hợp <b>${tm.excludedHeads.length} Đầu yếu/gan</b> (${tm.excludedHeads.join(', ') || 'Không'}) ∪ <b>${tm.excludedTails.length} Đít nóng</b> (${tm.excludedTails.join(', ') || 'Không'})${tm.excludedExtraNums?.length ? ` ∪ <b>${tm.excludedExtraNums.length} số Bayes20</b>` : ''} làm dàn gốc A đông số nhất &amp; tỷ lệ trúng thấp nhất so với ngẫu nhiên. `;
+            } else if (modeMeta.group === 'CHAIN') {
                 chainExplain = `Lấy chuỗi Đầu & Đít từ 2→5 ngày gần nhất tới ĐB <b>${esc(d.latestSpecial)}</b> (${fmtIsoVi(d.latestDate)}), lọc các chữ số có tỷ lệ gãy ≥ mốc hòa vốn 1:84 (3N ≥96%, 4N ≥92%, 5N ≥91%, 6N ≥90.5%) → được <b>${tm.excludedHeads.length} Đầu</b> (${tm.excludedHeads.join(', ') || 'Không'}) và <b>${tm.excludedTails.length} Đít</b> (${tm.excludedTails.join(', ') || 'Không'}). `;
-                if (modeMeta.variant === 'A') chainExplain += `<b>PA A (Gốc)</b> giữ phần còn lại <b>${tm.betCount} số</b> để đánh và loại <b>${tm.excludedCount} số</b>.`;
-                else if (modeMeta.variant === 'A_INV') chainExplain += `<b>PA A' (Đảo)</b> lấy chính ${tm.betCount} số bị loại ở A làm <b>Dàn Đánh</b> và ${tm.excludedCount} số còn lại làm <b>Dàn Loại</b>.`;
-                else if (modeMeta.variant === 'B') chainExplain += `<b>PA B (≤50s)</b> chỉ đảo khi dàn gốc A có ≥50 số đánh (${tm.isInvertedToday ? 'hôm nay dàn gốc ≥50s nên ĐẢO thành ≤50s đánh' : 'hôm nay dàn gốc <50s nên GIỮ NGUYÊN'}): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
-                else chainExplain += `<b>PA C (≥50s)</b> lấy ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
             } else {
-                chainExplain = `Hệ thống chấm điểm <b>Thuần Đ–T Pro V3</b> trên ${tm.excludedHeads.length} Đầu loại (${tm.excludedHeads.join(', ') || 'Không'}) và ${tm.excludedTails.length} Đít loại (${tm.excludedTails.join(', ') || 'Không'})${tm.excludedExtraNums?.length ? ` + cắt ${tm.excludedExtraNums.length} số Bayes20` : ''} → đánh <b>${tm.betCount} số</b>.`;
+                chainExplain = `Hệ thống chấm điểm <b>Thuần Đ–T Pro V3</b> trên <b>${tm.excludedHeads.length} Đầu loại</b> (${tm.excludedHeads.join(', ') || 'Không'}) và <b>${tm.excludedTails.length} Đít loại</b> (${tm.excludedTails.join(', ') || 'Không'})${tm.excludedExtraNums?.length ? ` + cắt ${tm.excludedExtraNums.length} số Bayes20` : ''}. `;
             }
+            if (modeMeta.variant === 'A') chainExplain += `<b>PA A (Gốc)</b> giữ trực tiếp dàn gốc A: đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
+            else if (modeMeta.variant === 'A_INV') chainExplain += `<b>PA A' (Đảo)</b> đổi ngược toàn bộ số bị loại ở A thành <b>Dàn Đánh (${tm.betCount}s)</b> và số đánh của A thành <b>Dàn Loại (${tm.excludedCount}s)</b>.`;
+            else if (modeMeta.variant === 'B') chainExplain += `<b>PA B (≤50s)</b> chỉ đảo khi dàn gốc A có ≥50 số đánh (${tm.flippedFromA ? 'hôm nay dàn gốc A ≥50s nên ĐẢO thành ≤50s đánh' : 'hôm nay dàn gốc A <50s nên GIỮ NGUYÊN'}): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
+            else chainExplain += `<b>PA C (≥50s)</b> là bản ngược lại hoàn toàn của B (đổi số đánh của B thành loại và ngược lại): đánh <b>${tm.betCount} số</b>, loại <b>${tm.excludedCount} số</b>.`;
         }
 
         let moneyExplain = '';
@@ -1996,9 +1966,21 @@
                 const m = el.getAttribute('data-mode-id');
                 if (m && m !== state.activeMode) {
                     state.activeMode = m;
+                    const mm = getModeMeta(m);
+                    if (mm && state.compGroupFilter !== 'ALL') state.compGroupFilter = mm.group || 'ANTI_HIGH_K';
                     state.recUserEditedLoss = false;
                     state.recUserEditedK = false;
                     syncRecoveryDefaultsFromMode(true);
+                    render(true);
+                }
+            });
+        });
+
+        root.querySelectorAll('[data-comp-group]').forEach(el => {
+            el.addEventListener('click', () => {
+                const g = el.getAttribute('data-comp-group');
+                if (g && g !== state.compGroupFilter) {
+                    state.compGroupFilter = g;
                     render(true);
                 }
             });
@@ -2158,9 +2140,9 @@
         for (const id of Object.keys(cv)) {
             const v = cv[id];
             const m = d.today?.modes?.[id];
-            if (m) Object.assign(m, { played: v.played, skipReason: v.skipReason, stats20Y: v.stats20Y, stats15Y: v.stats15Y, stats3Y: v.stats3Y, stats2026: v.stats2026 });
+            if (m) Object.assign(m, { played: v.played, skipReason: v.skipReason, stats20Y: v.stats20Y, stats3Y: v.stats3Y, stats2026: v.stats2026 });
             const row = (d.comparisonSummary || []).find(r => r.id === id);
-            if (row) Object.assign(row, { stats20Y: v.stats20Y, stats15Y: v.stats15Y, stats3Y: v.stats3Y, stats2026: v.stats2026 });
+            if (row) Object.assign(row, { stats20Y: v.stats20Y, stats3Y: v.stats3Y, stats2026: v.stats2026 });
         }
     }
 
@@ -2181,7 +2163,9 @@
             const json = await resp.json();
             if (!json || !json.success) throw new Error(json?.error || 'Không tải được dữ liệu chuỗi Đầu/Đít.');
             state.data = json;
-            state.activeMode = json.defaultModeId || 'all_3456_b';
+            state.activeMode = json.defaultModeId || 'anti_ht_94b_t50_b';
+            const initMeta = getModeMeta(state.activeMode);
+            state.compGroupFilter = initMeta?.group || 'ANTI_HIGH_K';
             try { const saved = window.localStorage && window.localStorage.getItem('htcCapKey'); if (saved === '75' || saved === '83') state.capKey = saved; } catch (e) { /* ignore */ }
             applyCapToData();
             applyPreset('2026');
