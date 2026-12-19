@@ -6,8 +6,8 @@
  * Nâng cấp v11:
  *   1. Bổ sung 5 dạng nghiên cứu 20 năm Strict-PIT "K-Lớn · Trúng Thấp Nhất" (anti_ht_94b_t50, anti_ht_96b_t50,
  *      anti_head_80_t25, anti_ht_75_t50, anti_hotT_coldH_var) vào nhóm 1.
- *   2. Phủ toàn bộ 4 phương án A (Gốc) · A' (Đảo) · B (≤50s) · C (≥50s) lên TẤT CẢ 14 dạng gốc = 56 chế độ.
- *   3. Tự động bù vốn x_t = (L_lỗ + π) / (84 − K_t) sau ngày thua, bảng so sánh 56 chế độ có tab lọc nhóm &
+ *   2. Phủ toàn bộ 4 phương án A (Gốc) · A' (Đảo) · B (≤50s) · C (≥50s) lên TẤT CẢ 14 dạng gốc = 60 chế độ.
+ *   3. Tự động bù vốn x_t = (L_lỗ + π) / (84 − K_t) sau ngày thua, bảng so sánh 60 chế độ có tab lọc nhóm &
  *      hiển thị số liệu gốc chưa cắt cho các PA A có K > 75 / ≥ 84.
  */
 (function () {
@@ -534,7 +534,7 @@
                             </span>
                         </div>
                         <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">
-                            K-Lớn Trúng Thấp · Chuỗi Đầu/Đít &amp; Thuần Đ–T Pro V3 (56 Chế Độ A · A' · B · C) — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
+                            K-Lớn Trúng Thấp · Chuỗi Đầu/Đít &amp; Thuần Đ–T Pro V3 (60 Chế Độ A · A' · B · C) — Kỳ <span class="text-amber-300 font-mono">${fmtIsoVi(d.targetDate)}</span>
                         </h1>
                         <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
                             Gồm <strong class="text-amber-300">5 dạng mới K-Lớn Trúng Thấp Nhất</strong> (nghiên cứu 20 năm Strict-PIT, đảo sang A'/B đạt <strong class="text-emerald-300">+1.63% đến +3.31% ROI 1:84 · 80/80 hoán vị</strong>), 4 dạng Chuỗi 3–6N và 5 dạng Thuần Đ–T Pro V3 — tất cả 14 dạng đều áp dụng đủ 4 phương án <strong class="text-white">A (Gốc) · A' (Đảo) · B (≤50s) · C (≥50s)</strong>, tùy chọn <strong class="text-amber-300">nghỉ khi dàn ${capSkipTxt()} số</strong> và tự động bù vốn <strong class="text-emerald-300">x_t</strong>.
@@ -686,6 +686,54 @@
         `;
     }
 
+    // Tỉ lệ GÃY dàn loại trừ so với điểm hòa vốn 1:84 (win = số ĐB không rơi vào dàn loại → hòa vốn khi tỉ lệ gãy ≥ K/84)
+    function renderBreakEvenPanel(mode, s20) {
+        const modeMeta = getModeMeta(state.activeMode);
+        if (!modeMeta) return '';
+        const rows = state.data?.ledger || [];
+        const byMonth = new Map();
+        let nPlayed = 0, wins = 0, kSum = 0, exclSum = 0;
+        for (const row of rows) {
+            const m = getModeEntryForRow(row, modeMeta);
+            if (!m || !m.played) continue;
+            nPlayed++; kSum += m.k; exclSum += m.e; if (m.w) wins++;
+            const key = row.date.slice(0, 7);
+            const o = byMonth.get(key) || { n: 0, w: 0, k: 0 };
+            o.n++; o.k += m.k; if (m.w) o.w++;
+            byMonth.set(key, o);
+        }
+        const avgK = s20.playedDays > 0 ? Number(s20.avgPlayNums) : (nPlayed ? kSum / nPlayed : 0);
+        const be = avgK > 0 ? (avgK / PAYOUT_84) * 100 : 0;                // điểm hòa vốn (% gãy cần đạt)
+        const rate20 = s20.playedDays > 0 ? Number(s20.winRate) : null;     // tỉ lệ gãy 20Y thực tế
+        const rnd = avgK;                                                    // ngẫu nhiên = K%
+        let above = 0, below = 0;
+        const months = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        for (const [, o] of months) {
+            const r = (o.w / o.n) * 100, b = (o.k / o.n / PAYOUT_84) * 100;
+            if (r >= b) above++; else below++;
+        }
+        const rateLed = nPlayed ? (wins / nPlayed) * 100 : null;
+        const beLed = nPlayed ? (kSum / nPlayed / PAYOUT_84) * 100 : 0;
+        const badge = (r, b) => r === null ? '<span class="text-slate-500">—</span>'
+            : (r >= b
+                ? `<span class="rounded bg-emerald-700 text-white px-1.5 py-0.5 font-black">LỚN HƠN hòa vốn (+${(r - b).toFixed(2)}%)</span>`
+                : `<span class="rounded bg-rose-700 text-white px-1.5 py-0.5 font-black">NHỎ HƠN hòa vốn (${(r - b).toFixed(2)}%)</span>`);
+        return `
+            <div class="rounded-xl border-2 border-indigo-300 bg-white p-3 space-y-2">
+                <div class="text-[10px] font-black uppercase text-indigo-900"><i class="bi bi-bullseye mr-1"></i>Tỉ lệ gãy dàn loại trừ (${Math.round(exclSum / Math.max(1, nPlayed)) || (100 - Math.round(avgK))}s) so với điểm hòa vốn 1:84</div>
+                <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px] text-center">
+                    <div class="rounded-lg bg-slate-50 border border-slate-200 p-1.5"><div class="font-sans text-[9px] font-bold text-slate-600">Ngẫu nhiên</div><b class="text-slate-900">${rnd.toFixed(1)}%</b></div>
+                    <div class="rounded-lg bg-amber-50 border border-amber-300 p-1.5"><div class="font-sans text-[9px] font-bold text-amber-900">Hòa vốn = K/84</div><b class="text-amber-900">${be.toFixed(2)}%</b></div>
+                    <div class="rounded-lg bg-indigo-50 border border-indigo-300 p-1.5"><div class="font-sans text-[9px] font-bold text-indigo-900">Thực tế 20Y</div><b class="text-indigo-900">${rate20 === null ? '—' : rate20.toFixed(2) + '%'}</b></div>
+                </div>
+                <div class="text-[10px] text-slate-800 space-y-1">
+                    <div>20 năm: ${badge(rate20, be)}</div>
+                    <div>Nhật ký ${nPlayed}k gần đây (${rateLed === null ? '—' : rateLed.toFixed(2)}% vs ${beLed.toFixed(2)}%): ${badge(rateLed, beLed)}</div>
+                    <div>Theo tháng (${months.length}T): <b class="text-emerald-700">${above} tháng lớn hơn hòa vốn</b> · <b class="text-rose-700">${below} tháng nhỏ hơn hòa vốn</b></div>
+                </div>
+            </div>`;
+    }
+
     function renderActiveModeAndSets(d, activeSim) {
         const mode = d.today?.modes?.[state.activeMode];
         if (!mode) return '';
@@ -744,7 +792,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
-                                <i class="bi bi-funnel-fill"></i> TOÀN BỘ 14 DẠNG × 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) = 56 CHẾ ĐỘ (1 ĂN 84)
+                                <i class="bi bi-funnel-fill"></i> TOÀN BỘ 15 DẠNG × 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) = 60 CHẾ ĐỘ (1 ĂN 84)
                             </span>
                             <h2 class="mt-1.5 text-lg sm:text-xl font-black text-slate-900">
                                 ${esc(mode.name)} — Kỳ ${fmtIsoVi(d.targetDate)}
@@ -764,7 +812,7 @@
                         `}
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng đồng bộ cho toàn bộ 56 chế độ, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
+                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng đồng bộ cho toàn bộ 60 chế độ, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
 
                     <!-- 3-GROUP MODE PICKER (14 BASES) -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -803,7 +851,7 @@
                                 <span class="text-[10px] font-black uppercase tracking-wider text-emerald-800">
                                     <i class="bi bi-award-fill mr-1"></i>3. Thuần Đ–T Pro V3 (0% Tổng)
                                 </span>
-                                <span class="text-[10px] font-mono text-slate-500">5×4 = 20</span>
+                                <span class="text-[10px] font-mono text-slate-500">6×4 = 24</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 ${(d.proBaseSpecs || []).map(sp => {
@@ -962,6 +1010,8 @@
                             </div>
                         </div>
 
+                        ${renderBreakEvenPanel(mode, s20)}
+
                         <div class="rounded-xl border border-slate-300 bg-white p-3">
                             <div class="text-[10px] font-black uppercase text-slate-700 mb-1.5">Mốc Hòa Vốn Toán Học Thuần Đầu–Đít (1 Ăn 84)</div>
                             <table class="htc-clean-table w-full text-[10px] font-mono border-collapse">
@@ -990,7 +1040,7 @@
                 <div class="border-t border-slate-300 bg-white">
                     <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2.5 text-xs font-black text-indigo-950">
                         <div>
-                            <i class="bi bi-table text-indigo-700 mr-1"></i>Bảng So Sánh 56 Chế Độ (14 Dạng × A · A' · B ≤50s · C ≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}
+                            <i class="bi bi-table text-indigo-700 mr-1"></i>Bảng So Sánh 60 Chế Độ (15 Dạng × A · A' · B ≤50s · C ≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${[
