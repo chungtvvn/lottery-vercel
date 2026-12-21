@@ -783,6 +783,7 @@
             ANTI_HIGH_K: allCompRows.filter(r => r.group === 'ANTI_HIGH_K').length,
             CHAIN: allCompRows.filter(r => r.group === 'CHAIN').length,
             PRO_V3: allCompRows.filter(r => r.group === 'PRO_V3').length,
+            LINEAR_KEEP: allCompRows.filter(r => r.group === 'LINEAR_KEEP').length,
             ALL: allCompRows.length
         };
 
@@ -792,7 +793,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1 rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
-                                <i class="bi bi-funnel-fill"></i> TOÀN BỘ 15 DẠNG × 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) = 60 CHẾ ĐỘ (1 ĂN 84)
+                                <i class="bi bi-funnel-fill"></i> TOÀN BỘ ${d.allBaseSpecs?.length || 18} DẠNG × 4 PHƯƠNG ÁN A / A' / B (≤50s) / C (≥50s) = ${allCompRows.length} CHẾ ĐỘ (1 ĂN 84)
                             </span>
                             <h2 class="mt-1.5 text-lg sm:text-xl font-black text-slate-900">
                                 ${esc(mode.name)} — Kỳ ${fmtIsoVi(d.targetDate)}
@@ -812,10 +813,10 @@
                         `}
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng đồng bộ cho toàn bộ 60 chế độ, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
+                    <div class="flex flex-wrap items-center gap-2">${renderCapSelector(false)}<span class="text-[10px] font-semibold text-slate-600">Áp dụng đồng bộ cho toàn bộ ${allCompRows.length} chế độ, bảng 20 năm, nhật ký đối soát &amp; dự đoán hôm nay.</span></div>
 
-                    <!-- 3-GROUP MODE PICKER (14 BASES) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    <!-- 4-GROUP MODE PICKER (18 BASES) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                         <div class="rounded-2xl border-2 ${curGroup === 'ANTI_HIGH_K' ? 'border-rose-500 bg-white shadow-sm' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[10px] font-black uppercase tracking-wider text-rose-800">
@@ -860,6 +861,21 @@
                                 }).join('')}
                             </div>
                         </div>
+
+                        <div class="rounded-2xl border-2 ${curGroup === 'LINEAR_KEEP' ? 'border-amber-500 bg-white shadow-sm' : 'border-slate-300 bg-white'} p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-amber-800">
+                                    <i class="bi bi-rulers mr-1"></i>4. Linear Keep (Ma Trận Đề)
+                                </span>
+                                <span class="text-[10px] font-mono text-slate-500">3×4 = 12</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${(d.linearBaseSpecs || []).map(sp => {
+                                    const activeBase = curBaseId === sp.baseId;
+                                    return `<button type="button" data-mode-id="${esc(sp.baseId + curVDef.suffix)}" class="bm-pill-btn ${activeBase ? 'is-active' : ''}">${esc(sp.shortBase)}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
                     </div>
 
                     <!-- UNIVERSAL 4-VARIANT SELECTOR FOR ACTIVE BASE -->
@@ -890,10 +906,12 @@
                                 ${mode.isInvertedToday ? '<span class="inline-flex items-center gap-1 rounded-full bg-violet-700 text-white px-2.5 py-0.5 text-[10px] font-black"><i class="bi bi-arrow-left-right"></i> ĐÃ ĐẢO LOẠI ↔ ĐÁNH</span>' : ''}
                             </div>
                             <div class="text-slate-800 font-mono text-[11px]">
-                                ${mode.isInvertedToday
-                                    ? `Nhóm Đầu gốc (${mode.excludedHeads.length}): <b class="text-emerald-800">${mode.excludedHeads.length ? mode.excludedHeads.join(', ') : 'Không'}</b> · Nhóm Đít gốc (${mode.excludedTails.length}): <b class="text-emerald-800">${mode.excludedTails.length ? mode.excludedTails.join(', ') : 'Không'}</b> <span class="text-violet-800 font-bold">(đã đổi thành Dàn Đánh ${mode.betCount}s)</span>`
-                                    : `Đầu loại (${mode.excludedHeads.length}): <b class="text-blue-800">${mode.excludedHeads.length ? mode.excludedHeads.join(', ') : 'Không'}</b> · Đít loại (${mode.excludedTails.length}): <b class="text-purple-800">${mode.excludedTails.length ? mode.excludedTails.join(', ') : 'Không'}</b>`}
-                                ${(mode.excludedExtraNums || []).length ? ` · <span class="text-violet-800 font-bold">Cắt Bayes20: <b>${mode.excludedExtraNums.join(', ')}</b></span>` : ''}
+                                ${curGroup === 'LINEAR_KEEP'
+                                    ? `Dàn Linear Keep: <b class="text-emerald-800">Đánh ${mode.betCount}s</b> · <b class="text-rose-800">Loại ${mode.excludedCount}s</b>${mode.isInvertedToday ? ' <span class="text-violet-800 font-bold">(đã đảo từ A sang dàn loại)</span>' : ''}`
+                                    : `${mode.isInvertedToday
+                                        ? `Nhóm Đầu gốc (${mode.excludedHeads.length}): <b class="text-emerald-800">${mode.excludedHeads.length ? mode.excludedHeads.join(', ') : 'Không'}</b> · Nhóm Đít gốc (${mode.excludedTails.length}): <b class="text-emerald-800">${mode.excludedTails.length ? mode.excludedTails.join(', ') : 'Không'}</b> <span class="text-violet-800 font-bold">(đã đổi thành Dàn Đánh ${mode.betCount}s)</span>`
+                                        : `Đầu loại (${mode.excludedHeads.length}): <b class="text-blue-800">${mode.excludedHeads.length ? mode.excludedHeads.join(', ') : 'Không'}</b> · Đít loại (${mode.excludedTails.length}): <b class="text-purple-800">${mode.excludedTails.length ? mode.excludedTails.join(', ') : 'Không'}</b>`}
+                                    ${(mode.excludedExtraNums || []).length ? ` · <span class="text-violet-800 font-bold">Cắt Bayes20: <b>${mode.excludedExtraNums.join(', ')}</b></span>` : ''}`}
                                 ${mode.played ? ` · Vốn hôm nay (${fmtMultX(todayX)}): <b>${fmtM(todayStakeDisp)}</b> · Nếu trúng thu <b>${fmtM(tp?.grossM || 0)}</b>` : ''}
                             </div>
                         </div>
@@ -1040,13 +1058,14 @@
                 <div class="border-t border-slate-300 bg-white">
                     <div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2.5 text-xs font-black text-indigo-950">
                         <div>
-                            <i class="bi bi-table text-indigo-700 mr-1"></i>Bảng So Sánh 60 Chế Độ (15 Dạng × A · A' · B ≤50s · C ≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}
+                            <i class="bi bi-table text-indigo-700 mr-1"></i>Bảng So Sánh ${allCompRows.length} Chế Độ (${d.allBaseSpecs?.length || 18} Dạng × A · A' · B ≤50s · C ≥50s) — 20 Năm Strict PIT · Nghỉ ${capShort()}
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${[
                                 ['ANTI_HIGH_K', `🔥 K-Lớn Trúng Thấp (${compGroupCounts.ANTI_HIGH_K})`],
                                 ['CHAIN', `🔗 Chuỗi 3–6N (${compGroupCounts.CHAIN})`],
                                 ['PRO_V3', `🏆 Pro V3 (${compGroupCounts.PRO_V3})`],
+                                ['LINEAR_KEEP', `📐 Linear Keep (${compGroupCounts.LINEAR_KEEP})`],
                                 ['ALL', `📋 Tất cả (${compGroupCounts.ALL})`]
                             ].map(([gk, glbl]) => `
                                 <button type="button" data-comp-group="${gk}" class="rounded-lg border px-2.5 py-1 text-[11px] font-black cursor-pointer transition ${state.compGroupFilter === gk ? 'bg-indigo-700 text-white border-indigo-800' : 'bg-white text-slate-800 border-slate-300 hover:bg-indigo-100'}">${glbl}</button>
@@ -1084,13 +1103,13 @@
                                     const vCls = row.variant === 'B' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                                         : (row.variant === 'C' ? 'bg-sky-100 text-sky-900 border border-sky-300'
                                             : (row.variant === 'A_INV' ? 'bg-violet-100 text-violet-900 border border-violet-300' : 'bg-slate-200 text-slate-900 border border-slate-300'));
-                                    const gTag = row.group === 'ANTI_HIGH_K' ? 'bg-rose-100 text-rose-900' : (row.group === 'PRO_V3' ? 'bg-emerald-100 text-emerald-900' : 'bg-indigo-100 text-indigo-900');
+                                    const gTag = row.group === 'ANTI_HIGH_K' ? 'bg-rose-100 text-rose-900' : (row.group === 'PRO_V3' ? 'bg-emerald-100 text-emerald-900' : (row.group === 'LINEAR_KEEP' ? 'bg-amber-100 text-amber-900' : 'bg-indigo-100 text-indigo-900'));
                                     return `
                                         <tr data-mode-id="${esc(row.id)}" class="cursor-pointer transition ${isGroupStart ? 'border-t-2 border-slate-400' : ''} ${isSel ? 'ring-2 ring-inset ring-indigo-600 font-semibold' : ''}">
                                             <td class="py-2 pl-4 pr-2 whitespace-nowrap">
                                                 <div class="flex items-center gap-1.5">
                                                     <span class="rounded px-1.5 py-0.5 text-[10px] font-black ${vCls}">${esc(row.variantBadge)}</span>
-                                                    ${state.compGroupFilter === 'ALL' ? `<span class="rounded px-1 py-0.2 text-[9px] font-black ${gTag}">${row.group === 'ANTI_HIGH_K' ? 'K-LỚN' : (row.group === 'PRO_V3' ? 'PRO V3' : 'CHUỖI')}</span>` : ''}
+                                                    ${state.compGroupFilter === 'ALL' ? `<span class="rounded px-1 py-0.2 text-[9px] font-black ${gTag}">${row.group === 'ANTI_HIGH_K' ? 'K-LỚN' : (row.group === 'PRO_V3' ? 'PRO V3' : (row.group === 'LINEAR_KEEP' ? 'LINEAR' : 'CHUỖI'))}</span>` : ''}
                                                     <span class="font-black text-slate-900">${isSel ? '▶ ' : ''}${esc(row.shortBase || row.baseName)}</span>
                                                 </div>
                                             </td>
@@ -1658,6 +1677,8 @@
         if (tm) {
             if (modeMeta.group === 'ANTI_HIGH_K') {
                 chainExplain = `<b>Dạng K-Lớn Trúng Thấp Nhất (Gốc A):</b> Gom tập hợp <b>${tm.excludedHeads.length} Đầu yếu/gan</b> (${tm.excludedHeads.join(', ') || 'Không'}) ∪ <b>${tm.excludedTails.length} Đít nóng</b> (${tm.excludedTails.join(', ') || 'Không'})${tm.excludedExtraNums?.length ? ` ∪ <b>${tm.excludedExtraNums.length} số Bayes20</b>` : ''} làm dàn gốc A đông số nhất &amp; tỷ lệ trúng thấp nhất so với ngẫu nhiên. `;
+            } else if (modeMeta.group === 'LINEAR_KEEP') {
+                chainExplain = `<b>Dạng Linear Keep (từ Ma Trận Đề A/A'/B/C):</b> Xếp hạng 100 số theo <b>Linear Bayesian Log-Survival v2</b> (Strict PIT) — Gốc A giữ nhóm số an toàn nhất (${tm.isInverted ? tm.excludedCount : tm.betCount}s), phần còn lại (${tm.isInverted ? tm.betCount : tm.excludedCount}s) là dàn loại rủi ro cao. `;
             } else if (modeMeta.group === 'CHAIN') {
                 chainExplain = `Lấy chuỗi Đầu & Đít từ 2→5 ngày gần nhất tới ĐB <b>${esc(d.latestSpecial)}</b> (${fmtIsoVi(d.latestDate)}), lọc các chữ số có tỷ lệ gãy ≥ mốc hòa vốn 1:84 (3N ≥96%, 4N ≥92%, 5N ≥91%, 6N ≥90.5%) → được <b>${tm.excludedHeads.length} Đầu</b> (${tm.excludedHeads.join(', ') || 'Không'}) và <b>${tm.excludedTails.length} Đít</b> (${tm.excludedTails.join(', ') || 'Không'}). `;
             } else {
@@ -1946,11 +1967,13 @@
                                         <td class="py-2 pl-4 pr-2 font-mono font-bold text-slate-900 whitespace-nowrap"><i class="bi ${isOpen ? 'bi-chevron-down text-emerald-700' : 'bi-chevron-right text-slate-500'} mr-1 text-[10px]"></i>${fmtIsoVi(row.date)}</td>
                                         <td class="py-2 px-2 text-center font-mono"><span class="rounded-md bg-slate-900 text-amber-300 px-2 py-0.5 font-black">${esc(row.sp)}</span></td>
                                         <td class="py-2 px-2 font-mono text-[11px]">
-                                            <span class="text-blue-800 font-bold">Đ:${(m.h || []).length ? m.h.join('') : '—'}</span>
-                                            <span class="mx-1 text-slate-400">·</span>
-                                            <span class="text-purple-800 font-bold">T:${(m.t || []).length ? m.t.join('') : '—'}</span>
-                                            ${m.isInverted ? '<span class="ml-1 rounded bg-violet-100 text-violet-900 px-1 py-0.2 text-[9px] font-black">ĐẢO</span>' : ''}
-                                            ${m.b?.length ? `<span class="ml-1 text-violet-800 font-bold">+B20(${m.b.length})</span>` : ''}
+                                            ${modeMeta.group === 'LINEAR_KEEP'
+                                                ? `<span class="text-amber-800 font-bold">Linear</span>${m.isInverted ? ' <span class="rounded bg-violet-100 text-violet-900 px-1 py-0.2 text-[9px] font-black">ĐẢO A\'/B</span>' : ''}`
+                                                : `<span class="text-blue-800 font-bold">Đ:${(m.h || []).length ? m.h.join('') : '—'}</span>
+                                                   <span class="mx-1 text-slate-400">·</span>
+                                                   <span class="text-purple-800 font-bold">T:${(m.t || []).length ? m.t.join('') : '—'}</span>
+                                                   ${m.isInverted ? '<span class="ml-1 rounded bg-violet-100 text-violet-900 px-1 py-0.2 text-[9px] font-black">ĐẢO</span>' : ''}
+                                                   ${m.b?.length ? `<span class="ml-1 text-violet-800 font-bold">+B20(${m.b.length})</span>` : ''}`}
                                         </td>
                                         <td class="py-2 px-2 text-center font-mono whitespace-nowrap">${m.e}s / <b>${m.k}s</b></td>
                                         <td class="py-2 px-2 text-center whitespace-nowrap">${badge}</td>
