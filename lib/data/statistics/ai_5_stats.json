@@ -131598,103 +131598,6 @@
               "97"
             ]
           ]
-        },
-        "grok": {
-          "de": [
-            "03",
-            "04",
-            "08",
-            "15",
-            "22",
-            "29",
-            "32",
-            "38",
-            "39",
-            "46",
-            "51",
-            "54",
-            "59",
-            "60",
-            "63",
-            "65",
-            "67",
-            "77",
-            "83",
-            "91"
-          ],
-          "lo": [
-            "04",
-            "14",
-            "24",
-            "32",
-            "75",
-            "92"
-          ],
-          "xien4": [
-            [
-              "04",
-              "14",
-              "24",
-              "75"
-            ],
-            [
-              "19",
-              "32",
-              "48",
-              "92"
-            ]
-          ],
-          "method": "Perplexity AI (thay thế vị trí Grok)",
-          "status": "ok",
-          "isFallback": true
-        },
-        "deepseek": {
-          "de": [
-            "02",
-            "03",
-            "04",
-            "08",
-            "12",
-            "15",
-            "21",
-            "29",
-            "32",
-            "35",
-            "37",
-            "38",
-            "39",
-            "51",
-            "54",
-            "60",
-            "65",
-            "77",
-            "91",
-            "95"
-          ],
-          "lo": [
-            "04",
-            "14",
-            "24",
-            "32",
-            "75",
-            "92"
-          ],
-          "xien4": [
-            [
-              "04",
-              "14",
-              "24",
-              "75"
-            ],
-            [
-              "32",
-              "48",
-              "92",
-              "97"
-            ]
-          ],
-          "method": "Claude (Thay thế DeepSeek)",
-          "status": "ok"
         }
       },
       "xien4": {
@@ -134160,38 +134063,52 @@
         },
         "grok": {
           "de": [
-            "51",
-            "32",
-            "54",
-            "22",
-            "29",
-            "65",
-            "39",
-            "60",
-            "91",
-            "15",
-            "08",
-            "38",
-            "59",
-            "77",
             "03",
             "04",
-            "67",
-            "83",
+            "08",
+            "15",
+            "22",
+            "29",
+            "32",
+            "38",
+            "39",
+            "46",
+            "51",
+            "54",
+            "59",
+            "60",
             "63",
-            "46"
+            "65",
+            "67",
+            "77",
+            "83",
+            "91"
           ],
           "lo": [
-            "71",
-            "97",
-            "85",
-            "24",
             "04",
-            "59"
+            "14",
+            "24",
+            "32",
+            "75",
+            "92"
           ],
-          "method": "Nội bộ tự động tính (Grok)",
-          "status": "auto_computed",
-          "isAutoComputed": true
+          "xien4": [
+            [
+              "04",
+              "14",
+              "24",
+              "75"
+            ],
+            [
+              "19",
+              "32",
+              "48",
+              "92"
+            ]
+          ],
+          "method": "Perplexity AI (thay thế vị trí Grok)",
+          "status": "ok",
+          "isFallback": true
         },
         "deepseek": {
           "de": [
@@ -134270,8 +134187,2162 @@
         "fromConfig": false,
         "source": "top8_parity_consensus"
       },
-      "rates": null,
-      "results": null
+      "rates": {
+        "consensus": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 10,
+            "losses": 45,
+            "winRate": 0.1818,
+            "stakeK": 2068000,
+            "payoutK": 1176000,
+            "profitK": -892000,
+            "roi": -0.4313,
+            "longestWin": 3,
+            "longestLoss": 12,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 28,
+            "losses": 27,
+            "winRate": 0.5091,
+            "totalHits": 249,
+            "avgHitsPerDay": 4.53,
+            "stakeK": 3630000,
+            "payoutK": 4128000,
+            "profitK": 498000,
+            "roi": 0.1372,
+            "longestWin": 4,
+            "longestLoss": 6,
+            "currentWinStreak": 0,
+            "currentLossStreak": 1
+          },
+          "xien4": {
+            "days": 55,
+            "wins": 8,
+            "losses": 47,
+            "winRate": 0.1455,
+            "stakeK": 1210000,
+            "payoutK": 1416000,
+            "profitK": 206000,
+            "roi": 0.1702,
+            "h4Count": 2,
+            "h3Count": 4,
+            "h2Count": 26,
+            "longestWin": 2,
+            "longestLoss": 22,
+            "currentWinStreak": 0,
+            "currentLossStreak": 3
+          },
+          "combo": {
+            "days": 55,
+            "wins": 19,
+            "winRate": 0.3455,
+            "stakeK": 6908000,
+            "payoutK": 6720000,
+            "profitK": -188000,
+            "roi": -0.0272
+          },
+          "deTiered": {
+            "days": 55,
+            "wins": 10,
+            "losses": 45,
+            "winRate": 0.1818,
+            "stakeK": 2068000,
+            "payoutK": 1176000,
+            "profitK": -892000,
+            "roi": -0.4313
+          },
+          "loTiered": {
+            "days": 55,
+            "wins": 28,
+            "losses": 27,
+            "winRate": 0.5091,
+            "totalHits": 249,
+            "stakeK": 3630000,
+            "payoutK": 4128000,
+            "profitK": 498000,
+            "roi": 0.1372
+          }
+        },
+        "chatgpt": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 8,
+            "losses": 47,
+            "winRate": 0.1455,
+            "stakeK": 1094000,
+            "payoutK": 672000,
+            "profitK": -422000,
+            "roi": -0.3857,
+            "longestWin": 2,
+            "longestLoss": 14,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 30,
+            "losses": 25,
+            "winRate": 0.5455,
+            "totalHits": 101,
+            "avgHitsPerDay": 1.84,
+            "stakeK": 726000,
+            "payoutK": 808000,
+            "profitK": 82000,
+            "roi": 0.1129,
+            "longestWin": 8,
+            "longestLoss": 3,
+            "currentWinStreak": 0,
+            "currentLossStreak": 2
+          },
+          "xien4": {
+            "days": 53,
+            "wins": 6,
+            "losses": 47,
+            "winRate": 0.1132,
+            "stakeK": 1166000,
+            "payoutK": 1044000,
+            "profitK": -122000,
+            "roi": -0.1046,
+            "h4Count": 1,
+            "h3Count": 5,
+            "h2Count": 20,
+            "longestWin": 1,
+            "longestLoss": 18,
+            "currentWinStreak": 0,
+            "currentLossStreak": 4
+          },
+          "combo": {
+            "days": 55,
+            "wins": 14,
+            "winRate": 0.2545,
+            "stakeK": 2986000,
+            "payoutK": 2524000,
+            "profitK": -462000,
+            "roi": -0.1547
+          }
+        },
+        "claude": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 6,
+            "losses": 49,
+            "winRate": 0.1091,
+            "stakeK": 1100000,
+            "payoutK": 504000,
+            "profitK": -596000,
+            "roi": -0.5418,
+            "longestWin": 1,
+            "longestLoss": 18,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 31,
+            "losses": 24,
+            "winRate": 0.5636,
+            "totalHits": 105,
+            "avgHitsPerDay": 1.91,
+            "stakeK": 726000,
+            "payoutK": 840000,
+            "profitK": 114000,
+            "roi": 0.157,
+            "longestWin": 4,
+            "longestLoss": 3,
+            "currentWinStreak": 0,
+            "currentLossStreak": 1
+          },
+          "xien4": {
+            "days": 53,
+            "wins": 11,
+            "losses": 42,
+            "winRate": 0.2075,
+            "stakeK": 1166000,
+            "payoutK": 972000,
+            "profitK": -194000,
+            "roi": -0.1664,
+            "h4Count": 0,
+            "h3Count": 8,
+            "h2Count": 25,
+            "longestWin": 2,
+            "longestLoss": 8,
+            "currentWinStreak": 0,
+            "currentLossStreak": 3
+          },
+          "combo": {
+            "days": 55,
+            "wins": 14,
+            "winRate": 0.2545,
+            "stakeK": 2992000,
+            "payoutK": 2316000,
+            "profitK": -676000,
+            "roi": -0.2259
+          }
+        },
+        "gemini": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 8,
+            "losses": 47,
+            "winRate": 0.1455,
+            "stakeK": 1094000,
+            "payoutK": 672000,
+            "profitK": -422000,
+            "roi": -0.3857,
+            "longestWin": 2,
+            "longestLoss": 14,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 34,
+            "losses": 21,
+            "winRate": 0.6182,
+            "totalHits": 107,
+            "avgHitsPerDay": 1.95,
+            "stakeK": 726000,
+            "payoutK": 856000,
+            "profitK": 130000,
+            "roi": 0.1791,
+            "longestWin": 6,
+            "longestLoss": 5,
+            "currentWinStreak": 0,
+            "currentLossStreak": 1
+          },
+          "xien4": {
+            "days": 53,
+            "wins": 7,
+            "losses": 46,
+            "winRate": 0.1321,
+            "stakeK": 1166000,
+            "payoutK": 1164000,
+            "profitK": -2000,
+            "roi": -0.0017,
+            "h4Count": 1,
+            "h3Count": 6,
+            "h2Count": 23,
+            "longestWin": 1,
+            "longestLoss": 12,
+            "currentWinStreak": 0,
+            "currentLossStreak": 2
+          },
+          "combo": {
+            "days": 55,
+            "wins": 14,
+            "winRate": 0.2545,
+            "stakeK": 2986000,
+            "payoutK": 2692000,
+            "profitK": -294000,
+            "roi": -0.0985
+          }
+        },
+        "muse": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 9,
+            "losses": 46,
+            "winRate": 0.1636,
+            "stakeK": 1100000,
+            "payoutK": 756000,
+            "profitK": -344000,
+            "roi": -0.3127,
+            "longestWin": 2,
+            "longestLoss": 11,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 28,
+            "losses": 27,
+            "winRate": 0.5091,
+            "totalHits": 101,
+            "avgHitsPerDay": 1.84,
+            "stakeK": 726000,
+            "payoutK": 808000,
+            "profitK": 82000,
+            "roi": 0.1129,
+            "longestWin": 5,
+            "longestLoss": 5,
+            "currentWinStreak": 5,
+            "currentLossStreak": 0
+          },
+          "xien4": {
+            "days": 53,
+            "wins": 4,
+            "losses": 49,
+            "winRate": 0.0755,
+            "stakeK": 1166000,
+            "payoutK": 516000,
+            "profitK": -650000,
+            "roi": -0.5575,
+            "h4Count": 0,
+            "h3Count": 2,
+            "h2Count": 29,
+            "longestWin": 1,
+            "longestLoss": 21,
+            "currentWinStreak": 0,
+            "currentLossStreak": 11
+          },
+          "combo": {
+            "days": 55,
+            "wins": 10,
+            "winRate": 0.1818,
+            "stakeK": 2992000,
+            "payoutK": 2080000,
+            "profitK": -912000,
+            "roi": -0.3048
+          }
+        },
+        "deepseek": {
+          "days": 55,
+          "de": {
+            "days": 55,
+            "wins": 6,
+            "losses": 49,
+            "winRate": 0.1091,
+            "stakeK": 1100000,
+            "payoutK": 504000,
+            "profitK": -596000,
+            "roi": -0.5418,
+            "longestWin": 1,
+            "longestLoss": 18,
+            "currentWinStreak": 1,
+            "currentLossStreak": 0
+          },
+          "lo": {
+            "days": 55,
+            "wins": 31,
+            "losses": 24,
+            "winRate": 0.5636,
+            "totalHits": 105,
+            "avgHitsPerDay": 1.91,
+            "stakeK": 726000,
+            "payoutK": 840000,
+            "profitK": 114000,
+            "roi": 0.157,
+            "longestWin": 4,
+            "longestLoss": 3,
+            "currentWinStreak": 0,
+            "currentLossStreak": 1
+          },
+          "xien4": {
+            "days": 53,
+            "wins": 11,
+            "losses": 42,
+            "winRate": 0.2075,
+            "stakeK": 1166000,
+            "payoutK": 972000,
+            "profitK": -194000,
+            "roi": -0.1664,
+            "h4Count": 0,
+            "h3Count": 8,
+            "h2Count": 25,
+            "longestWin": 2,
+            "longestLoss": 8,
+            "currentWinStreak": 0,
+            "currentLossStreak": 3
+          },
+          "combo": {
+            "days": 55,
+            "wins": 14,
+            "winRate": 0.2545,
+            "stakeK": 2992000,
+            "payoutK": 2316000,
+            "profitK": -676000,
+            "roi": -0.2259
+          }
+        }
+      },
+      "results": {
+        "chatgpt": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "numbers": [
+              "02",
+              "03",
+              "04",
+              "08",
+              "09",
+              "12",
+              "22",
+              "24",
+              "29",
+              "32",
+              "36",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "66",
+              "70",
+              "91",
+              "98"
+            ],
+            "count": 20,
+            "stakeK": 20000,
+            "payoutK": 84000,
+            "profitK": 64000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 1,
+            "hitMap": {
+              "97": 1
+            },
+            "hitNumbers": [
+              "97"
+            ],
+            "numbers": [
+              "19",
+              "24",
+              "32",
+              "92",
+              "94",
+              "97"
+            ],
+            "count": 6,
+            "stakeK": 13200,
+            "payoutK": 8000,
+            "profitK": -5200,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "19",
+              "24",
+              "92",
+              "94"
+            ],
+            "dan2": [
+              "32",
+              "49",
+              "53",
+              "97"
+            ],
+            "hits1": 0,
+            "hits2": 1,
+            "hitNums1": [],
+            "hitNums2": [
+              "97"
+            ],
+            "payout1": 0,
+            "payout2": 0,
+            "profit1": -11000,
+            "profit2": -11000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 0,
+            "profitK": -22000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 0,
+            "top8": [
+              "19",
+              "24",
+              "92",
+              "94",
+              "32",
+              "49",
+              "53",
+              "97"
+            ],
+            "fromConfig": true
+          },
+          "totalStakeK": 55200,
+          "totalPayoutK": 92000,
+          "totalProfitK": 36800,
+          "isWin": true
+        },
+        "claude": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "numbers": [
+              "02",
+              "03",
+              "04",
+              "08",
+              "12",
+              "15",
+              "21",
+              "22",
+              "29",
+              "32",
+              "35",
+              "37",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "77",
+              "91",
+              "95"
+            ],
+            "count": 20,
+            "stakeK": 20000,
+            "payoutK": 84000,
+            "profitK": 64000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 1,
+            "hitMap": {
+              "75": 1
+            },
+            "hitNumbers": [
+              "75"
+            ],
+            "numbers": [
+              "04",
+              "14",
+              "24",
+              "32",
+              "75",
+              "92"
+            ],
+            "count": 6,
+            "stakeK": 13200,
+            "payoutK": 8000,
+            "profitK": -5200,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "04",
+              "14",
+              "24",
+              "75"
+            ],
+            "dan2": [
+              "32",
+              "48",
+              "92",
+              "97"
+            ],
+            "hits1": 1,
+            "hits2": 1,
+            "hitNums1": [
+              "75"
+            ],
+            "hitNums2": [
+              "97"
+            ],
+            "payout1": 0,
+            "payout2": 0,
+            "profit1": -11000,
+            "profit2": -11000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 0,
+            "profitK": -22000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 0,
+            "top8": [
+              "04",
+              "14",
+              "24",
+              "75",
+              "32",
+              "48",
+              "92",
+              "97"
+            ],
+            "fromConfig": true
+          },
+          "totalStakeK": 55200,
+          "totalPayoutK": 92000,
+          "totalProfitK": 36800,
+          "isWin": true
+        },
+        "gemini": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "numbers": [
+              "02",
+              "03",
+              "04",
+              "08",
+              "09",
+              "12",
+              "22",
+              "24",
+              "29",
+              "32",
+              "36",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "66",
+              "70",
+              "91",
+              "98"
+            ],
+            "count": 20,
+            "stakeK": 20000,
+            "payoutK": 84000,
+            "profitK": 64000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 1,
+            "hitMap": {
+              "97": 1
+            },
+            "hitNumbers": [
+              "97"
+            ],
+            "numbers": [
+              "04",
+              "19",
+              "24",
+              "32",
+              "92",
+              "97"
+            ],
+            "count": 6,
+            "stakeK": 13200,
+            "payoutK": 8000,
+            "profitK": -5200,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "04",
+              "19",
+              "24",
+              "97"
+            ],
+            "dan2": [
+              "14",
+              "32",
+              "49",
+              "92"
+            ],
+            "hits1": 1,
+            "hits2": 0,
+            "hitNums1": [
+              "97"
+            ],
+            "hitNums2": [],
+            "payout1": 0,
+            "payout2": 0,
+            "profit1": -11000,
+            "profit2": -11000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 0,
+            "profitK": -22000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 0,
+            "top8": [
+              "04",
+              "19",
+              "24",
+              "97",
+              "14",
+              "32",
+              "49",
+              "92"
+            ],
+            "fromConfig": true
+          },
+          "totalStakeK": 55200,
+          "totalPayoutK": 92000,
+          "totalProfitK": 36800,
+          "isWin": true
+        },
+        "muse": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "numbers": [
+              "01",
+              "08",
+              "09",
+              "15",
+              "17",
+              "22",
+              "24",
+              "32",
+              "34",
+              "36",
+              "38",
+              "39",
+              "54",
+              "59",
+              "60",
+              "65",
+              "66",
+              "70",
+              "91",
+              "96"
+            ],
+            "count": 20,
+            "stakeK": 20000,
+            "payoutK": 84000,
+            "profitK": 64000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 2,
+            "hitMap": {
+              "38": 1,
+              "52": 1
+            },
+            "hitNumbers": [
+              "38",
+              "52"
+            ],
+            "numbers": [
+              "24",
+              "32",
+              "38",
+              "52",
+              "62",
+              "92"
+            ],
+            "count": 6,
+            "stakeK": 13200,
+            "payoutK": 16000,
+            "profitK": 2800,
+            "isWin": true
+          },
+          "xien4": {
+            "dan1": [
+              "24",
+              "52",
+              "62",
+              "92"
+            ],
+            "dan2": [
+              "32",
+              "38",
+              "59",
+              "64"
+            ],
+            "hits1": 1,
+            "hits2": 1,
+            "hitNums1": [
+              "52"
+            ],
+            "hitNums2": [
+              "38"
+            ],
+            "payout1": 0,
+            "payout2": 0,
+            "profit1": -11000,
+            "profit2": -11000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 0,
+            "profitK": -22000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 0,
+            "top8": [
+              "24",
+              "52",
+              "62",
+              "92",
+              "32",
+              "38",
+              "59",
+              "64"
+            ],
+            "fromConfig": true
+          },
+          "totalStakeK": 55200,
+          "totalPayoutK": 100000,
+          "totalProfitK": 44800,
+          "isWin": true
+        },
+        "consensus": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "hitTier": "X2",
+            "isHitX2": true,
+            "isHitX1": false,
+            "x2Nums": [
+              "03",
+              "04",
+              "08",
+              "22",
+              "29",
+              "32",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "91"
+            ],
+            "x1Nums": [
+              "02",
+              "09",
+              "12",
+              "15",
+              "24",
+              "36",
+              "38",
+              "59",
+              "66",
+              "70",
+              "77",
+              "98"
+            ],
+            "countX2": 12,
+            "countX1": 12,
+            "totalCount": 24,
+            "stakeK": 36000,
+            "payoutK": 168000,
+            "profitK": 132000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 4,
+            "hitNumbers": [
+              "38",
+              "52",
+              "75",
+              "97"
+            ],
+            "breakdown": {
+              "14": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "19": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "24": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "32": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "38": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "52": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "62": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "75": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "92": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "94": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "97": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "04": {
+                "mult": 3,
+                "hits": 0,
+                "stakeK": 6600,
+                "payoutK": 0,
+                "profitK": -6600
+              }
+            },
+            "numbers": [
+              "04",
+              "14",
+              "19",
+              "24",
+              "32",
+              "38",
+              "52",
+              "62",
+              "75",
+              "92",
+              "94",
+              "97"
+            ],
+            "count": 12,
+            "stakeK": 66000,
+            "payoutK": 48000,
+            "profitK": -18000,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "24",
+              "32",
+              "92",
+              "04"
+            ],
+            "dan2": [
+              "14",
+              "19",
+              "75",
+              "97"
+            ],
+            "hits1": 0,
+            "hits2": 2,
+            "hitNums1": [],
+            "hitNums2": [
+              "75",
+              "97"
+            ],
+            "payout1": 0,
+            "payout2": 12000,
+            "profit1": -11000,
+            "profit2": 1000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 12000,
+            "profitK": -10000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 1,
+            "top8": [
+              "24",
+              "32",
+              "92",
+              "04",
+              "14",
+              "19",
+              "75",
+              "97"
+            ],
+            "swapped": false,
+            "swapDetails": null,
+            "fromConfig": false,
+            "source": "top8_parity_consensus"
+          },
+          "deTiered": {
+            "isHit": true,
+            "hitNumber": "22",
+            "hitTier": "X2",
+            "isHitX2": true,
+            "isHitX1": false,
+            "x2Nums": [
+              "03",
+              "04",
+              "08",
+              "22",
+              "29",
+              "32",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "91"
+            ],
+            "x1Nums": [
+              "02",
+              "09",
+              "12",
+              "15",
+              "24",
+              "36",
+              "38",
+              "59",
+              "66",
+              "70",
+              "77",
+              "98"
+            ],
+            "countX2": 12,
+            "countX1": 12,
+            "totalCount": 24,
+            "stakeK": 36000,
+            "payoutK": 168000,
+            "profitK": 132000,
+            "isWin": true
+          },
+          "loTiered": {
+            "hits": 4,
+            "hitNumbers": [
+              "38",
+              "52",
+              "75",
+              "97"
+            ],
+            "breakdown": {
+              "14": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "19": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "24": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "32": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "38": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "52": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "62": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "75": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "92": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "94": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "97": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "04": {
+                "mult": 3,
+                "hits": 0,
+                "stakeK": 6600,
+                "payoutK": 0,
+                "profitK": -6600
+              }
+            },
+            "numbers": [
+              "04",
+              "14",
+              "19",
+              "24",
+              "32",
+              "38",
+              "52",
+              "62",
+              "75",
+              "92",
+              "94",
+              "97"
+            ],
+            "count": 12,
+            "stakeK": 66000,
+            "payoutK": 48000,
+            "profitK": -18000,
+            "isWin": false
+          },
+          "flat": {
+            "de": {
+              "isHit": true,
+              "hitNumber": "22",
+              "numbers": [
+                "02",
+                "03",
+                "04",
+                "08",
+                "09",
+                "12",
+                "15",
+                "22",
+                "24",
+                "29",
+                "32",
+                "36",
+                "39",
+                "51",
+                "54",
+                "60",
+                "65",
+                "66",
+                "70",
+                "91"
+              ],
+              "count": 20,
+              "stakeK": 20000,
+              "payoutK": 84000,
+              "profitK": 64000,
+              "isWin": true
+            },
+            "lo": {
+              "hits": 0,
+              "hitMap": {},
+              "hitNumbers": [],
+              "numbers": [
+                "04",
+                "14",
+                "19",
+                "24",
+                "32",
+                "92"
+              ],
+              "count": 6,
+              "stakeK": 13200,
+              "payoutK": 0,
+              "profitK": -13200,
+              "isWin": false
+            },
+            "xien4": {
+              "dan1": [
+                "24",
+                "32",
+                "92",
+                "04"
+              ],
+              "dan2": [
+                "14",
+                "19",
+                "75",
+                "97"
+              ],
+              "hits1": 0,
+              "hits2": 2,
+              "hitNums1": [],
+              "hitNums2": [
+                "75",
+                "97"
+              ],
+              "payout1": 0,
+              "payout2": 12000,
+              "profit1": -11000,
+              "profit2": 1000,
+              "stakeK": 22000,
+              "dan1StakeK": 11000,
+              "dan2StakeK": 11000,
+              "payoutK": 12000,
+              "profitK": -10000,
+              "isWin": false,
+              "h4Count": 0,
+              "h3Count": 0,
+              "h2Count": 1,
+              "top8": [
+                "24",
+                "32",
+                "92",
+                "04",
+                "14",
+                "19",
+                "75",
+                "97"
+              ],
+              "swapped": false,
+              "swapDetails": null,
+              "fromConfig": false,
+              "source": "top8_parity_consensus"
+            },
+            "totalStakeK": 55200,
+            "totalPayoutK": 96000,
+            "totalProfitK": 40800,
+            "isWin": true
+          },
+          "consensusDetails": {
+            "deTiers": {
+              "x2Nums": [
+                "03",
+                "04",
+                "08",
+                "22",
+                "29",
+                "32",
+                "39",
+                "51",
+                "54",
+                "60",
+                "65",
+                "91"
+              ],
+              "x1Nums": [
+                "02",
+                "09",
+                "12",
+                "15",
+                "24",
+                "36",
+                "38",
+                "59",
+                "66",
+                "70",
+                "77",
+                "98"
+              ],
+              "tier5": [
+                "08",
+                "22",
+                "32",
+                "39",
+                "54",
+                "60",
+                "65",
+                "91"
+              ],
+              "tier4": [
+                "03",
+                "04",
+                "29",
+                "51"
+              ],
+              "tier3": [
+                "02",
+                "09",
+                "12",
+                "15",
+                "24",
+                "36",
+                "66",
+                "70"
+              ],
+              "tier2": [
+                "38",
+                "59",
+                "77",
+                "98"
+              ],
+              "tier1": [
+                "01",
+                "17",
+                "21",
+                "34",
+                "35",
+                "37",
+                "46",
+                "63",
+                "67",
+                "83",
+                "95",
+                "96"
+              ]
+            },
+            "loTiers": {
+              "x5Nums": [
+                "24",
+                "32",
+                "92"
+              ],
+              "x4Nums": [],
+              "x3Nums": [
+                "04"
+              ],
+              "x2Nums": [
+                "14",
+                "19",
+                "75",
+                "97"
+              ],
+              "x1Nums": [
+                "38",
+                "52",
+                "62",
+                "94"
+              ]
+            },
+            "deVotesMap": {
+              "12": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini"
+                ]
+              },
+              "15": {
+                "count": 3,
+                "models": [
+                  "claude",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "17": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "21": {
+                "count": 1,
+                "models": [
+                  "claude"
+                ]
+              },
+              "22": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "24": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "gemini",
+                  "muse"
+                ]
+              },
+              "29": {
+                "count": 4,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok"
+                ]
+              },
+              "32": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "34": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "35": {
+                "count": 1,
+                "models": [
+                  "claude"
+                ]
+              },
+              "36": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "gemini",
+                  "muse"
+                ]
+              },
+              "37": {
+                "count": 1,
+                "models": [
+                  "claude"
+                ]
+              },
+              "38": {
+                "count": 2,
+                "models": [
+                  "grok",
+                  "muse"
+                ]
+              },
+              "39": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "46": {
+                "count": 1,
+                "models": [
+                  "grok"
+                ]
+              },
+              "51": {
+                "count": 4,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok"
+                ]
+              },
+              "54": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "59": {
+                "count": 2,
+                "models": [
+                  "grok",
+                  "muse"
+                ]
+              },
+              "60": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "63": {
+                "count": 1,
+                "models": [
+                  "grok"
+                ]
+              },
+              "65": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "66": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "gemini",
+                  "muse"
+                ]
+              },
+              "67": {
+                "count": 1,
+                "models": [
+                  "grok"
+                ]
+              },
+              "70": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "gemini",
+                  "muse"
+                ]
+              },
+              "77": {
+                "count": 2,
+                "models": [
+                  "claude",
+                  "grok"
+                ]
+              },
+              "83": {
+                "count": 1,
+                "models": [
+                  "grok"
+                ]
+              },
+              "91": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "95": {
+                "count": 1,
+                "models": [
+                  "claude"
+                ]
+              },
+              "96": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "98": {
+                "count": 2,
+                "models": [
+                  "chatgpt",
+                  "gemini"
+                ]
+              },
+              "08": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "03": {
+                "count": 4,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok"
+                ]
+              },
+              "04": {
+                "count": 4,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok"
+                ]
+              },
+              "02": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini"
+                ]
+              },
+              "09": {
+                "count": 3,
+                "models": [
+                  "chatgpt",
+                  "gemini",
+                  "muse"
+                ]
+              },
+              "01": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              }
+            },
+            "loVotesMap": {
+              "14": {
+                "count": 2,
+                "models": [
+                  "claude",
+                  "grok"
+                ]
+              },
+              "19": {
+                "count": 2,
+                "models": [
+                  "chatgpt",
+                  "gemini"
+                ]
+              },
+              "24": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "32": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "38": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "52": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "62": {
+                "count": 1,
+                "models": [
+                  "muse"
+                ]
+              },
+              "75": {
+                "count": 2,
+                "models": [
+                  "claude",
+                  "grok"
+                ]
+              },
+              "92": {
+                "count": 5,
+                "models": [
+                  "chatgpt",
+                  "claude",
+                  "gemini",
+                  "grok",
+                  "muse"
+                ]
+              },
+              "94": {
+                "count": 1,
+                "models": [
+                  "chatgpt"
+                ]
+              },
+              "97": {
+                "count": 2,
+                "models": [
+                  "chatgpt",
+                  "gemini"
+                ]
+              },
+              "04": {
+                "count": 3,
+                "models": [
+                  "claude",
+                  "gemini",
+                  "grok"
+                ]
+              }
+            },
+            "loMultiplierMap": {
+              "14": 2,
+              "19": 2,
+              "24": 5,
+              "32": 5,
+              "38": 1,
+              "52": 1,
+              "62": 1,
+              "75": 2,
+              "92": 5,
+              "94": 1,
+              "97": 2,
+              "04": 3
+            },
+            "loHighConsensus": [
+              "04",
+              "14",
+              "19",
+              "24",
+              "32",
+              "75",
+              "92",
+              "97"
+            ],
+            "loAllTiers": [
+              "04",
+              "14",
+              "19",
+              "24",
+              "32",
+              "38",
+              "52",
+              "62",
+              "75",
+              "92",
+              "94",
+              "97"
+            ],
+            "xien4": {
+              "dan1": [
+                "24",
+                "32",
+                "92",
+                "04"
+              ],
+              "dan2": [
+                "14",
+                "19",
+                "75",
+                "97"
+              ],
+              "top8": [
+                "24",
+                "32",
+                "92",
+                "04",
+                "14",
+                "19",
+                "75",
+                "97"
+              ],
+              "swapped": false,
+              "swapDetails": null,
+              "fromConfig": false,
+              "source": "top8_parity_consensus"
+            }
+          },
+          "totalStakeK": 124000,
+          "totalPayoutK": 228000,
+          "totalProfitK": 104000,
+          "isWin": true,
+          "tieredStakeK": 124000,
+          "tieredPayoutK": 228000,
+          "tieredProfitK": 104000,
+          "isTieredWin": true
+        },
+        "perplexity": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "numbers": [
+              "03",
+              "04",
+              "08",
+              "15",
+              "22",
+              "29",
+              "32",
+              "38",
+              "39",
+              "46",
+              "51",
+              "54",
+              "59",
+              "60",
+              "63",
+              "65",
+              "67",
+              "77",
+              "83",
+              "91"
+            ],
+            "count": 20,
+            "stakeK": 20000,
+            "payoutK": 84000,
+            "profitK": 64000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 1,
+            "hitMap": {
+              "75": 1
+            },
+            "hitNumbers": [
+              "75"
+            ],
+            "numbers": [
+              "04",
+              "14",
+              "24",
+              "32",
+              "75",
+              "92"
+            ],
+            "count": 6,
+            "stakeK": 13200,
+            "payoutK": 8000,
+            "profitK": -5200,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "04",
+              "14",
+              "24",
+              "75"
+            ],
+            "dan2": [
+              "19",
+              "32",
+              "48",
+              "92"
+            ],
+            "hits1": 1,
+            "hits2": 0,
+            "hitNums1": [
+              "75"
+            ],
+            "hitNums2": [],
+            "payout1": 0,
+            "payout2": 0,
+            "profit1": -11000,
+            "profit2": -11000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 0,
+            "profitK": -22000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 0,
+            "top8": [
+              "04",
+              "14",
+              "24",
+              "75",
+              "19",
+              "32",
+              "48",
+              "92"
+            ],
+            "fromConfig": true
+          },
+          "totalStakeK": 55200,
+          "totalPayoutK": 92000,
+          "totalProfitK": 36800,
+          "isWin": true
+        }
+      },
+      "special": "22",
+      "prizes27": [
+        "22",
+        "76",
+        "45",
+        "81",
+        "44",
+        "54",
+        "99",
+        "25",
+        "13",
+        "78",
+        "52",
+        "75",
+        "02",
+        "55",
+        "06",
+        "33",
+        "01",
+        "96",
+        "61",
+        "50",
+        "93",
+        "97",
+        "57",
+        "54",
+        "08",
+        "38",
+        "35"
+      ],
+      "resultsTiered": {
+        "consensus": {
+          "de": {
+            "isHit": true,
+            "hitNumber": "22",
+            "hitTier": "X2",
+            "isHitX2": true,
+            "isHitX1": false,
+            "x2Nums": [
+              "03",
+              "04",
+              "08",
+              "22",
+              "29",
+              "32",
+              "39",
+              "51",
+              "54",
+              "60",
+              "65",
+              "91"
+            ],
+            "x1Nums": [
+              "02",
+              "09",
+              "12",
+              "15",
+              "24",
+              "36",
+              "38",
+              "59",
+              "66",
+              "70",
+              "77",
+              "98"
+            ],
+            "countX2": 12,
+            "countX1": 12,
+            "totalCount": 24,
+            "stakeK": 36000,
+            "payoutK": 168000,
+            "profitK": 132000,
+            "isWin": true
+          },
+          "lo": {
+            "hits": 4,
+            "hitNumbers": [
+              "38",
+              "52",
+              "75",
+              "97"
+            ],
+            "breakdown": {
+              "14": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "19": {
+                "mult": 2,
+                "hits": 0,
+                "stakeK": 4400,
+                "payoutK": 0,
+                "profitK": -4400
+              },
+              "24": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "32": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "38": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "52": {
+                "mult": 1,
+                "hits": 1,
+                "stakeK": 2200,
+                "payoutK": 8000,
+                "profitK": 5800
+              },
+              "62": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "75": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "92": {
+                "mult": 5,
+                "hits": 0,
+                "stakeK": 11000,
+                "payoutK": 0,
+                "profitK": -11000
+              },
+              "94": {
+                "mult": 1,
+                "hits": 0,
+                "stakeK": 2200,
+                "payoutK": 0,
+                "profitK": -2200
+              },
+              "97": {
+                "mult": 2,
+                "hits": 1,
+                "stakeK": 4400,
+                "payoutK": 16000,
+                "profitK": 11600
+              },
+              "04": {
+                "mult": 3,
+                "hits": 0,
+                "stakeK": 6600,
+                "payoutK": 0,
+                "profitK": -6600
+              }
+            },
+            "numbers": [
+              "04",
+              "14",
+              "19",
+              "24",
+              "32",
+              "38",
+              "52",
+              "62",
+              "75",
+              "92",
+              "94",
+              "97"
+            ],
+            "count": 12,
+            "stakeK": 66000,
+            "payoutK": 48000,
+            "profitK": -18000,
+            "isWin": false
+          },
+          "xien4": {
+            "dan1": [
+              "24",
+              "32",
+              "92",
+              "04"
+            ],
+            "dan2": [
+              "14",
+              "19",
+              "75",
+              "97"
+            ],
+            "hits1": 0,
+            "hits2": 2,
+            "hitNums1": [],
+            "hitNums2": [
+              "75",
+              "97"
+            ],
+            "payout1": 0,
+            "payout2": 12000,
+            "profit1": -11000,
+            "profit2": 1000,
+            "stakeK": 22000,
+            "dan1StakeK": 11000,
+            "dan2StakeK": 11000,
+            "payoutK": 12000,
+            "profitK": -10000,
+            "isWin": false,
+            "h4Count": 0,
+            "h3Count": 0,
+            "h2Count": 1,
+            "top8": [
+              "24",
+              "32",
+              "92",
+              "04",
+              "14",
+              "19",
+              "75",
+              "97"
+            ],
+            "swapped": false,
+            "swapDetails": null,
+            "fromConfig": false,
+            "source": "top8_parity_consensus"
+          },
+          "stakeK": 124000,
+          "payoutK": 228000,
+          "profitK": 104000,
+          "isWin": true
+        }
+      }
     },
     {
       "date": "2026-12-24",
@@ -134300,51 +136371,27 @@
             "98"
           ],
           "lo": [
-            "76",
-            "12",
-            "77",
-            "86",
-            "90",
-            "71"
-          ],
-          "method": "Nội bộ tự động tính (ChatGPT)",
-          "status": "auto_computed",
-          "isAutoComputed": true
-        },
-        "claude": {
-          "de": [
-            "51",
-            "22",
-            "32",
-            "54",
-            "29",
-            "37",
-            "95",
-            "39",
-            "91",
-            "08",
-            "77",
-            "03",
             "04",
-            "21",
-            "02",
-            "35",
-            "12",
-            "65",
-            "60",
-            "15"
-          ],
-          "lo": [
-            "22",
-            "23",
+            "19",
+            "24",
             "32",
-            "43",
-            "33",
-            "24"
+            "92",
+            "94"
           ],
-          "method": "Nội bộ tự động tính (Claude)",
-          "status": "auto_computed",
-          "isAutoComputed": true
+          "xien4": [
+            [
+              "19",
+              "24",
+              "32",
+              "92"
+            ],
+            [
+              "04",
+              "41",
+              "49",
+              "94"
+            ]
+          ]
         },
         "gemini": {
           "de": [
@@ -134370,16 +136417,165 @@
             "98"
           ],
           "lo": [
-            "39",
-            "23",
-            "97",
             "04",
-            "11",
-            "32"
+            "19",
+            "24",
+            "32",
+            "92",
+            "97"
           ],
-          "method": "Nội bộ tự động tính (Gemini)",
-          "status": "auto_computed",
-          "isAutoComputed": true
+          "xien4": [
+            [
+              "04",
+              "19",
+              "24",
+              "97"
+            ],
+            [
+              "14",
+              "32",
+              "49",
+              "92"
+            ]
+          ]
+        },
+        "perplexity": {
+          "de": [
+            "03",
+            "04",
+            "08",
+            "15",
+            "22",
+            "29",
+            "32",
+            "38",
+            "39",
+            "46",
+            "51",
+            "54",
+            "59",
+            "60",
+            "63",
+            "65",
+            "67",
+            "77",
+            "83",
+            "91"
+          ],
+          "lo": [
+            "04",
+            "14",
+            "24",
+            "32",
+            "75",
+            "92"
+          ],
+          "xien4": [
+            [
+              "04",
+              "14",
+              "24",
+              "75"
+            ],
+            [
+              "06",
+              "32",
+              "92",
+              "97"
+            ]
+          ]
+        },
+        "muse": {
+          "de": [
+            "01",
+            "08",
+            "09",
+            "15",
+            "17",
+            "22",
+            "24",
+            "32",
+            "34",
+            "36",
+            "38",
+            "39",
+            "54",
+            "59",
+            "60",
+            "65",
+            "66",
+            "70",
+            "91",
+            "96"
+          ],
+          "lo": [
+            "24",
+            "32",
+            "38",
+            "52",
+            "62",
+            "92"
+          ],
+          "xien4": [
+            [
+              "24",
+              "52",
+              "62",
+              "92"
+            ],
+            [
+              "32",
+              "38",
+              "59",
+              "64"
+            ]
+          ]
+        },
+        "claude": {
+          "de": [
+            "02",
+            "03",
+            "04",
+            "08",
+            "12",
+            "15",
+            "21",
+            "22",
+            "29",
+            "32",
+            "35",
+            "37",
+            "39",
+            "51",
+            "54",
+            "60",
+            "65",
+            "77",
+            "91",
+            "95"
+          ],
+          "lo": [
+            "04",
+            "14",
+            "24",
+            "32",
+            "75",
+            "92"
+          ],
+          "xien4": [
+            [
+              "04",
+              "14",
+              "24",
+              "75"
+            ],
+            [
+              "06",
+              "32",
+              "92",
+              "97"
+            ]
+          ]
         },
         "grok": {
           "de": [
@@ -134406,87 +136602,47 @@
           ],
           "lo": [
             "71",
-            "97",
-            "85",
-            "24",
+            "19",
+            "41",
             "04",
-            "59"
+            "95",
+            "49"
           ],
           "method": "Nội bộ tự động tính (Grok)",
           "status": "auto_computed",
           "isAutoComputed": true
-        },
-        "muse": {
-          "de": [
-            "36",
-            "65",
-            "39",
-            "70",
-            "32",
-            "60",
-            "09",
-            "54",
-            "91",
-            "15",
-            "24",
-            "08",
-            "66",
-            "01",
-            "17",
-            "22",
-            "34",
-            "38",
-            "59",
-            "96"
-          ],
-          "lo": [
-            "04",
-            "24",
-            "32",
-            "14",
-            "92",
-            "34"
-          ],
-          "method": "Nội bộ tự động tính (Muse)",
-          "status": "auto_computed",
-          "isAutoComputed": true
-        },
-        "perplexity": {
-          "de": [
-            "51",
-            "32",
-            "54",
-            "22",
-            "29",
-            "65",
-            "39",
-            "60",
-            "91",
-            "15",
-            "08",
-            "38",
-            "59",
-            "77",
-            "03",
-            "04",
-            "67",
-            "83",
-            "63",
-            "46"
-          ],
-          "lo": [
-            "71",
-            "97",
-            "85",
-            "24",
-            "04",
-            "59"
-          ],
-          "method": "Nội bộ tự động tính (perplexity)",
-          "status": "auto_computed",
-          "isAutoComputed": true
         }
-      }
+      },
+      "xien4": {
+        "dan1": [
+          "24",
+          "32",
+          "92",
+          "04"
+        ],
+        "dan2": [
+          "14",
+          "19",
+          "75",
+          "38"
+        ],
+        "top8": [
+          "24",
+          "32",
+          "92",
+          "04",
+          "14",
+          "19",
+          "75",
+          "38"
+        ],
+        "swapped": false,
+        "swapDetails": null,
+        "fromConfig": false,
+        "source": "top8_parity_consensus"
+      },
+      "rates": null,
+      "results": null
     }
   ],
   "meta": {
@@ -134506,266 +136662,266 @@
     "consensus": {
       "id": "consensus",
       "name": "Phương Pháp Gộp 5 AI",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 9,
+        "days": 55,
+        "wins": 10,
         "losses": 45,
-        "winRate": 0.1667,
-        "stakeK": 2032000,
-        "payoutK": 1008000,
-        "profitK": -1024000,
-        "roi": -0.5039,
+        "winRate": 0.1818,
+        "stakeK": 2068000,
+        "payoutK": 1176000,
+        "profitK": -892000,
+        "roi": -0.4313,
         "longestWin": 3,
         "longestLoss": 12,
-        "currentWinStreak": 0,
-        "currentLossStreak": 12
-      },
-      "lo": {
-        "days": 54,
-        "wins": 28,
-        "losses": 26,
-        "winRate": 0.5185,
-        "totalHits": 245,
-        "avgHitsPerDay": 4.54,
-        "stakeK": 3564000,
-        "payoutK": 4080000,
-        "profitK": 516000,
-        "roi": 0.1448,
-        "longestWin": 4,
-        "longestLoss": 6,
-        "currentWinStreak": 4,
+        "currentWinStreak": 1,
         "currentLossStreak": 0
       },
+      "lo": {
+        "days": 55,
+        "wins": 28,
+        "losses": 27,
+        "winRate": 0.5091,
+        "totalHits": 249,
+        "avgHitsPerDay": 4.53,
+        "stakeK": 3630000,
+        "payoutK": 4128000,
+        "profitK": 498000,
+        "roi": 0.1372,
+        "longestWin": 4,
+        "longestLoss": 6,
+        "currentWinStreak": 0,
+        "currentLossStreak": 1
+      },
       "xien4": {
-        "days": 54,
+        "days": 55,
         "wins": 8,
-        "losses": 46,
-        "winRate": 0.1481,
-        "stakeK": 1188000,
-        "payoutK": 1404000,
-        "profitK": 216000,
-        "roi": 0.1818,
+        "losses": 47,
+        "winRate": 0.1455,
+        "stakeK": 1210000,
+        "payoutK": 1416000,
+        "profitK": 206000,
+        "roi": 0.1702,
         "h4Count": 2,
         "h3Count": 4,
-        "h2Count": 25,
+        "h2Count": 26,
         "longestWin": 2,
         "longestLoss": 22,
         "currentWinStreak": 0,
-        "currentLossStreak": 2
+        "currentLossStreak": 3
       },
       "combo": {
-        "days": 54,
-        "wins": 18,
-        "winRate": 0.3333,
-        "stakeK": 6784000,
-        "payoutK": 6492000,
-        "profitK": -292000,
-        "roi": -0.043
+        "days": 55,
+        "wins": 19,
+        "winRate": 0.3455,
+        "stakeK": 6908000,
+        "payoutK": 6720000,
+        "profitK": -188000,
+        "roi": -0.0272
       },
       "deTiered": {
-        "days": 54,
-        "wins": 9,
+        "days": 55,
+        "wins": 10,
         "losses": 45,
-        "winRate": 0.1667,
-        "stakeK": 2032000,
-        "payoutK": 1008000,
-        "profitK": -1024000,
-        "roi": -0.5039
+        "winRate": 0.1818,
+        "stakeK": 2068000,
+        "payoutK": 1176000,
+        "profitK": -892000,
+        "roi": -0.4313
       },
       "loTiered": {
-        "days": 54,
+        "days": 55,
         "wins": 28,
-        "losses": 26,
-        "winRate": 0.5185,
-        "totalHits": 245,
-        "stakeK": 3564000,
-        "payoutK": 4080000,
-        "profitK": 516000,
-        "roi": 0.1448
+        "losses": 27,
+        "winRate": 0.5091,
+        "totalHits": 249,
+        "stakeK": 3630000,
+        "payoutK": 4128000,
+        "profitK": 498000,
+        "roi": 0.1372
       }
     },
     "chatgpt": {
       "id": "chatgpt",
       "name": "ChatGPT",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 7,
+        "days": 55,
+        "wins": 8,
         "losses": 47,
-        "winRate": 0.1296,
-        "stakeK": 1074000,
-        "payoutK": 588000,
-        "profitK": -486000,
-        "roi": -0.4525,
+        "winRate": 0.1455,
+        "stakeK": 1094000,
+        "payoutK": 672000,
+        "profitK": -422000,
+        "roi": -0.3857,
         "longestWin": 2,
         "longestLoss": 14,
-        "currentWinStreak": 0,
-        "currentLossStreak": 12
+        "currentWinStreak": 1,
+        "currentLossStreak": 0
       },
       "lo": {
-        "days": 54,
+        "days": 55,
         "wins": 30,
-        "losses": 24,
-        "winRate": 0.5556,
-        "totalHits": 100,
-        "avgHitsPerDay": 1.85,
-        "stakeK": 712800,
-        "payoutK": 800000,
-        "profitK": 87200,
-        "roi": 0.1223,
+        "losses": 25,
+        "winRate": 0.5455,
+        "totalHits": 101,
+        "avgHitsPerDay": 1.84,
+        "stakeK": 726000,
+        "payoutK": 808000,
+        "profitK": 82000,
+        "roi": 0.1129,
         "longestWin": 8,
         "longestLoss": 3,
         "currentWinStreak": 0,
-        "currentLossStreak": 1
+        "currentLossStreak": 2
       },
       "xien4": {
-        "days": 52,
+        "days": 53,
         "wins": 6,
-        "losses": 46,
-        "winRate": 0.1154,
-        "stakeK": 1144000,
+        "losses": 47,
+        "winRate": 0.1132,
+        "stakeK": 1166000,
         "payoutK": 1044000,
-        "profitK": -100000,
-        "roi": -0.0874,
+        "profitK": -122000,
+        "roi": -0.1046,
         "h4Count": 1,
         "h3Count": 5,
         "h2Count": 20,
         "longestWin": 1,
         "longestLoss": 18,
         "currentWinStreak": 0,
-        "currentLossStreak": 3
+        "currentLossStreak": 4
       },
       "combo": {
-        "days": 54,
-        "wins": 13,
-        "winRate": 0.2407,
-        "stakeK": 2930800,
-        "payoutK": 2432000,
-        "profitK": -498800,
-        "roi": -0.1702
+        "days": 55,
+        "wins": 14,
+        "winRate": 0.2545,
+        "stakeK": 2986000,
+        "payoutK": 2524000,
+        "profitK": -462000,
+        "roi": -0.1547
       }
     },
     "claude": {
       "id": "claude",
       "name": "Claude",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 5,
+        "days": 55,
+        "wins": 6,
         "losses": 49,
-        "winRate": 0.0926,
-        "stakeK": 1080000,
-        "payoutK": 420000,
-        "profitK": -660000,
-        "roi": -0.6111,
+        "winRate": 0.1091,
+        "stakeK": 1100000,
+        "payoutK": 504000,
+        "profitK": -596000,
+        "roi": -0.5418,
         "longestWin": 1,
         "longestLoss": 18,
-        "currentWinStreak": 0,
-        "currentLossStreak": 12
-      },
-      "lo": {
-        "days": 54,
-        "wins": 31,
-        "losses": 23,
-        "winRate": 0.5741,
-        "totalHits": 104,
-        "avgHitsPerDay": 1.93,
-        "stakeK": 712800,
-        "payoutK": 832000,
-        "profitK": 119200,
-        "roi": 0.1672,
-        "longestWin": 4,
-        "longestLoss": 3,
-        "currentWinStreak": 4,
+        "currentWinStreak": 1,
         "currentLossStreak": 0
       },
+      "lo": {
+        "days": 55,
+        "wins": 31,
+        "losses": 24,
+        "winRate": 0.5636,
+        "totalHits": 105,
+        "avgHitsPerDay": 1.91,
+        "stakeK": 726000,
+        "payoutK": 840000,
+        "profitK": 114000,
+        "roi": 0.157,
+        "longestWin": 4,
+        "longestLoss": 3,
+        "currentWinStreak": 0,
+        "currentLossStreak": 1
+      },
       "xien4": {
-        "days": 52,
+        "days": 53,
         "wins": 11,
-        "losses": 41,
-        "winRate": 0.2115,
-        "stakeK": 1144000,
+        "losses": 42,
+        "winRate": 0.2075,
+        "stakeK": 1166000,
         "payoutK": 972000,
-        "profitK": -172000,
-        "roi": -0.1503,
+        "profitK": -194000,
+        "roi": -0.1664,
         "h4Count": 0,
         "h3Count": 8,
         "h2Count": 25,
         "longestWin": 2,
         "longestLoss": 8,
         "currentWinStreak": 0,
-        "currentLossStreak": 2
+        "currentLossStreak": 3
       },
       "combo": {
-        "days": 54,
-        "wins": 13,
-        "winRate": 0.2407,
-        "stakeK": 2936800,
-        "payoutK": 2224000,
-        "profitK": -712800,
-        "roi": -0.2427
+        "days": 55,
+        "wins": 14,
+        "winRate": 0.2545,
+        "stakeK": 2992000,
+        "payoutK": 2316000,
+        "profitK": -676000,
+        "roi": -0.2259
       }
     },
     "gemini": {
       "id": "gemini",
       "name": "Gemini",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 7,
+        "days": 55,
+        "wins": 8,
         "losses": 47,
-        "winRate": 0.1296,
-        "stakeK": 1074000,
-        "payoutK": 588000,
-        "profitK": -486000,
-        "roi": -0.4525,
+        "winRate": 0.1455,
+        "stakeK": 1094000,
+        "payoutK": 672000,
+        "profitK": -422000,
+        "roi": -0.3857,
         "longestWin": 2,
         "longestLoss": 14,
-        "currentWinStreak": 0,
-        "currentLossStreak": 12
-      },
-      "lo": {
-        "days": 54,
-        "wins": 34,
-        "losses": 20,
-        "winRate": 0.6296,
-        "totalHits": 106,
-        "avgHitsPerDay": 1.96,
-        "stakeK": 712800,
-        "payoutK": 848000,
-        "profitK": 135200,
-        "roi": 0.1897,
-        "longestWin": 6,
-        "longestLoss": 5,
-        "currentWinStreak": 6,
+        "currentWinStreak": 1,
         "currentLossStreak": 0
       },
+      "lo": {
+        "days": 55,
+        "wins": 34,
+        "losses": 21,
+        "winRate": 0.6182,
+        "totalHits": 107,
+        "avgHitsPerDay": 1.95,
+        "stakeK": 726000,
+        "payoutK": 856000,
+        "profitK": 130000,
+        "roi": 0.1791,
+        "longestWin": 6,
+        "longestLoss": 5,
+        "currentWinStreak": 0,
+        "currentLossStreak": 1
+      },
       "xien4": {
-        "days": 52,
+        "days": 53,
         "wins": 7,
-        "losses": 45,
-        "winRate": 0.1346,
-        "stakeK": 1144000,
+        "losses": 46,
+        "winRate": 0.1321,
+        "stakeK": 1166000,
         "payoutK": 1164000,
-        "profitK": 20000,
-        "roi": 0.0175,
+        "profitK": -2000,
+        "roi": -0.0017,
         "h4Count": 1,
         "h3Count": 6,
         "h2Count": 23,
         "longestWin": 1,
         "longestLoss": 12,
         "currentWinStreak": 0,
-        "currentLossStreak": 1
+        "currentLossStreak": 2
       },
       "combo": {
-        "days": 54,
-        "wins": 13,
-        "winRate": 0.2407,
-        "stakeK": 2930800,
-        "payoutK": 2600000,
-        "profitK": -330800,
-        "roi": -0.1129
+        "days": 55,
+        "wins": 14,
+        "winRate": 0.2545,
+        "stakeK": 2986000,
+        "payoutK": 2692000,
+        "profitK": -294000,
+        "roi": -0.0985
       }
     },
     "grok": {
@@ -134832,123 +136988,123 @@
     "muse": {
       "id": "muse",
       "name": "Muse",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 8,
+        "days": 55,
+        "wins": 9,
         "losses": 46,
-        "winRate": 0.1481,
-        "stakeK": 1080000,
-        "payoutK": 672000,
-        "profitK": -408000,
-        "roi": -0.3778,
+        "winRate": 0.1636,
+        "stakeK": 1100000,
+        "payoutK": 756000,
+        "profitK": -344000,
+        "roi": -0.3127,
         "longestWin": 2,
         "longestLoss": 11,
-        "currentWinStreak": 0,
-        "currentLossStreak": 9
+        "currentWinStreak": 1,
+        "currentLossStreak": 0
       },
       "lo": {
-        "days": 54,
-        "wins": 27,
+        "days": 55,
+        "wins": 28,
         "losses": 27,
-        "winRate": 0.5,
-        "totalHits": 99,
-        "avgHitsPerDay": 1.83,
-        "stakeK": 712800,
-        "payoutK": 792000,
-        "profitK": 79200,
-        "roi": 0.1111,
+        "winRate": 0.5091,
+        "totalHits": 101,
+        "avgHitsPerDay": 1.84,
+        "stakeK": 726000,
+        "payoutK": 808000,
+        "profitK": 82000,
+        "roi": 0.1129,
         "longestWin": 5,
         "longestLoss": 5,
-        "currentWinStreak": 4,
+        "currentWinStreak": 5,
         "currentLossStreak": 0
       },
       "xien4": {
-        "days": 52,
+        "days": 53,
         "wins": 4,
-        "losses": 48,
-        "winRate": 0.0769,
-        "stakeK": 1144000,
+        "losses": 49,
+        "winRate": 0.0755,
+        "stakeK": 1166000,
         "payoutK": 516000,
-        "profitK": -628000,
-        "roi": -0.549,
+        "profitK": -650000,
+        "roi": -0.5575,
         "h4Count": 0,
         "h3Count": 2,
         "h2Count": 29,
         "longestWin": 1,
         "longestLoss": 21,
         "currentWinStreak": 0,
-        "currentLossStreak": 10
+        "currentLossStreak": 11
       },
       "combo": {
-        "days": 54,
-        "wins": 9,
-        "winRate": 0.1667,
-        "stakeK": 2936800,
-        "payoutK": 1980000,
-        "profitK": -956800,
-        "roi": -0.3258
+        "days": 55,
+        "wins": 10,
+        "winRate": 0.1818,
+        "stakeK": 2992000,
+        "payoutK": 2080000,
+        "profitK": -912000,
+        "roi": -0.3048
       }
     },
     "deepseek": {
       "id": "deepseek",
       "name": "DeepSeek",
-      "days": 54,
+      "days": 55,
       "de": {
-        "days": 54,
-        "wins": 5,
+        "days": 55,
+        "wins": 6,
         "losses": 49,
-        "winRate": 0.0926,
-        "stakeK": 1080000,
-        "payoutK": 420000,
-        "profitK": -660000,
-        "roi": -0.6111,
+        "winRate": 0.1091,
+        "stakeK": 1100000,
+        "payoutK": 504000,
+        "profitK": -596000,
+        "roi": -0.5418,
         "longestWin": 1,
         "longestLoss": 18,
-        "currentWinStreak": 0,
-        "currentLossStreak": 12
-      },
-      "lo": {
-        "days": 54,
-        "wins": 31,
-        "losses": 23,
-        "winRate": 0.5741,
-        "totalHits": 104,
-        "avgHitsPerDay": 1.93,
-        "stakeK": 712800,
-        "payoutK": 832000,
-        "profitK": 119200,
-        "roi": 0.1672,
-        "longestWin": 4,
-        "longestLoss": 3,
-        "currentWinStreak": 4,
+        "currentWinStreak": 1,
         "currentLossStreak": 0
       },
+      "lo": {
+        "days": 55,
+        "wins": 31,
+        "losses": 24,
+        "winRate": 0.5636,
+        "totalHits": 105,
+        "avgHitsPerDay": 1.91,
+        "stakeK": 726000,
+        "payoutK": 840000,
+        "profitK": 114000,
+        "roi": 0.157,
+        "longestWin": 4,
+        "longestLoss": 3,
+        "currentWinStreak": 0,
+        "currentLossStreak": 1
+      },
       "xien4": {
-        "days": 52,
+        "days": 53,
         "wins": 11,
-        "losses": 41,
-        "winRate": 0.2115,
-        "stakeK": 1144000,
+        "losses": 42,
+        "winRate": 0.2075,
+        "stakeK": 1166000,
         "payoutK": 972000,
-        "profitK": -172000,
-        "roi": -0.1503,
+        "profitK": -194000,
+        "roi": -0.1664,
         "h4Count": 0,
         "h3Count": 8,
         "h2Count": 25,
         "longestWin": 2,
         "longestLoss": 8,
         "currentWinStreak": 0,
-        "currentLossStreak": 2
+        "currentLossStreak": 3
       },
       "combo": {
-        "days": 54,
-        "wins": 13,
-        "winRate": 0.2407,
-        "stakeK": 2936800,
-        "payoutK": 2224000,
-        "profitK": -712800,
-        "roi": -0.2427
+        "days": 55,
+        "wins": 14,
+        "winRate": 0.2545,
+        "stakeK": 2992000,
+        "payoutK": 2316000,
+        "profitK": -676000,
+        "roi": -0.2259
       }
     }
   }
