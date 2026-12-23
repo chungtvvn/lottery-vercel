@@ -12,6 +12,7 @@
     ];
 
     const SECONDARY_NAV = [
+        { href: '/om-lo', label: 'Ôm Lô (22 ăn 80)', icon: 'bi-shield-shaded' },
         { href: '/om-de', label: 'Ôm Đề (<36s · 1:84)', icon: 'bi-shield-fill-check' },
         { href: '/de-abc-matrix', label: "Ma Trận Đề A/A'/B/C (Toàn HT)", icon: 'bi-shuffle' },
         { href: '/lo-de-portfolio', label: 'Danh Mục Lô–Đề 20N', icon: 'bi-pie-chart-fill' },
