@@ -13,7 +13,8 @@
         activeMethodId: null,
         unitScale: 1,       // 0.1 = 100K/số, 1 = 1M/số, 10 = 10M/số
         histTab: 'yearly',  // 'yearly' | 'monthly' | 'weekly' | 'ledger'
-        showAllLedger: false
+        showAllLedger: false,
+        expandedDate: null
     };
 
     const UNIT_OPTIONS = [
@@ -606,7 +607,7 @@
     function renderLedgerTable(m) {
         const all = m.recentLedger || [];
         const shown = state.showAllLedger ? all : all.slice(0, 45);
-        const rows = shown.map(row => {
+        const rows = shown.map((row, idx) => {
             let resHtml = '';
             let pfCls = 'text-slate-400';
             if (row.skip) {
@@ -618,17 +619,46 @@
                 resHtml = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-black">BỊ TRÚNG</span>`;
                 pfCls = 'text-rose-700 font-black';
             }
+            const prevRow = all[idx + 1];
+            const prevSet = prevRow ? new Set(prevRow.nums || []) : null;
+            const addedCount = prevSet ? (row.nums || []).filter(n => !prevSet.has(n)).length : 0;
+            const diffBadge = prevSet
+                ? (addedCount > 0
+                    ? `<span class="ml-1.5 rounded bg-amber-100 text-amber-900 px-1.5 py-0.5 text-[10px] font-bold">Đổi ${addedCount}s</span>`
+                    : `<span class="ml-1.5 rounded bg-slate-100 text-slate-600 px-1.5 py-0.5 text-[10px] font-bold">Giữ nguyên</span>`)
+                : '';
             const numsPreview = (row.nums || []).join(' ');
+            const isOpen = state.expandedDate === row.d;
+            const expandRow = isOpen ? `
+            <tr class="bg-slate-50/90">
+                <td colspan="7" class="px-4 py-3 border-b border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-black text-slate-900">Đủ ${row.e} số Ôm Đề ngày ${esc(fmtShortDate(row.d))} ${diffBadge}</span>
+                        <span class="text-[11px] text-slate-600">Đỏ = ĐB trúng · Viền vàng = số mới đổi so với kỳ trước</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${(row.nums || []).map(n => {
+                            const isHit = n === row.sp;
+                            const isNew = prevSet && !prevSet.has(n);
+                            const cls = isHit
+                                ? 'bg-rose-600 text-white border-rose-700'
+                                : (isNew ? 'bg-amber-50 text-amber-950 border-amber-500 ring-1 ring-amber-400' : 'bg-white text-slate-800 border-slate-300');
+                            return `<span class="inline-flex items-center font-mono text-[11px] font-black px-2 py-0.5 rounded border ${cls}">${esc(n)}</span>`;
+                        }).join('')}
+                    </div>
+                </td>
+            </tr>` : '';
+
             return `
-            <tr class="hover:bg-slate-50">
-                <td class="py-2 px-3 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${esc(fmtShortDate(row.d))}</td>
+            <tr data-ledger-toggle="${esc(row.d)}" class="hover:bg-slate-50 cursor-pointer">
+                <td class="py-2 px-3 font-mono text-xs font-bold text-slate-900 whitespace-nowrap"><i class="bi ${isOpen ? 'bi-chevron-down text-emerald-700' : 'bi-chevron-right text-slate-400'} mr-1 text-[10px]"></i>${esc(fmtShortDate(row.d))}</td>
                 <td class="py-2 px-2 text-center font-mono text-xs font-black text-indigo-800">${esc(row.sp)}</td>
                 <td class="py-2 px-2 text-center font-mono text-xs font-bold text-slate-700">${row.e}s</td>
                 <td class="py-2 px-2 text-center whitespace-nowrap">${resHtml}</td>
                 <td class="py-2 px-2 text-right font-mono text-xs ${pfCls} whitespace-nowrap">${row.skip ? '—' : fmtMoney(row.p, true)}</td>
                 <td class="py-2 px-2 text-right font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${row.cum != null ? fmtMoney(row.cum, true) : '—'}</td>
-                <td class="py-2 px-3 font-mono text-[10px] text-slate-500 max-w-[300px] truncate" title="${esc(numsPreview)}">${esc(numsPreview)}</td>
-            </tr>`;
+                <td data-ledger-hover="${idx}" class="py-2 px-3 font-mono text-[10px] text-slate-600 max-w-[320px] truncate">${diffBadge} <span class="ml-1">${esc(numsPreview)}</span></td>
+            </tr>${expandRow}`;
         }).join('');
 
         const toggleBtn = all.length > 45
@@ -651,7 +681,7 @@
                         <th class="py-2.5 px-2 text-center">Kết quả</th>
                         <th class="py-2.5 px-2 text-right">Lãi / Lỗ</th>
                         <th class="py-2.5 px-2 text-right">Lũy kế</th>
-                        <th class="py-2.5 px-3">Dàn số Ôm (di chuột xem đủ)</th>
+                        <th class="py-2.5 px-3">Dàn số Ôm (di chuột hoặc bấm để xem đủ)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">${rows}</tbody>
@@ -759,6 +789,88 @@
                 render(true);
             });
         }
+
+        root.querySelectorAll('[data-ledger-toggle]').forEach(el => {
+            el.addEventListener('click', () => {
+                const dKey = el.getAttribute('data-ledger-toggle');
+                state.expandedDate = state.expandedDate === dKey ? null : dKey;
+                hideHoverTip();
+                render(true);
+            });
+        });
+
+        root.querySelectorAll('[data-ledger-hover]').forEach(el => {
+            el.addEventListener('mouseenter', (ev) => {
+                const idx = parseInt(el.getAttribute('data-ledger-hover'), 10);
+                showHoverTip(idx, ev);
+            });
+            el.addEventListener('mousemove', positionHoverTip);
+            el.addEventListener('mouseleave', hideHoverTip);
+        });
+    }
+
+    function getHoverTipEl() {
+        let el = document.getElementById('omDeHoverTip');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'omDeHoverTip';
+            el.style.cssText = 'position:fixed;z-index:60;pointer-events:none;max-width:420px;display:none;';
+            el.className = 'rounded-2xl border border-slate-300 bg-white p-3.5 shadow-2xl text-slate-900';
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+
+    function positionHoverTip(ev) {
+        const el = document.getElementById('omDeHoverTip');
+        if (!el || el.style.display === 'none') return;
+        const pad = 14;
+        const vw = window.innerWidth || 1200;
+        const vh = window.innerHeight || 800;
+        const rect = el.getBoundingClientRect();
+        let left = (ev.clientX || 0) - Math.min(rect.width || 380, vw - 24) - pad;
+        if (left < 12) left = Math.min((ev.clientX || 0) + pad, vw - (rect.width || 380) - 12);
+        let top = (ev.clientY || 0) + pad;
+        if (top + (rect.height || 180) > vh - 12) top = Math.max(12, (ev.clientY || 0) - (rect.height || 180) - pad);
+        el.style.left = `${Math.max(12, left)}px`;
+        el.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function hideHoverTip() {
+        const el = document.getElementById('omDeHoverTip');
+        if (el) el.style.display = 'none';
+    }
+
+    function showHoverTip(idx, ev) {
+        const m = getActiveMethod();
+        const all = m?.recentLedger || [];
+        const row = all[idx];
+        if (!row) return;
+        const prevRow = all[idx + 1];
+        const prevSet = prevRow ? new Set(prevRow.nums || []) : null;
+        const addedCount = prevSet ? (row.nums || []).filter(n => !prevSet.has(n)).length : 0;
+        const tip = getHoverTipEl();
+        tip.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200">
+                <div class="text-xs font-black text-slate-900">${esc(fmtShortDate(row.d))} · ĐB <span class="text-indigo-700">${esc(row.sp)}</span> · ${row.e}s</div>
+                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${addedCount > 0 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}">
+                    ${prevSet ? (addedCount > 0 ? `Đổi ${addedCount}s vs kỳ trước` : 'Giữ nguyên dàn') : `${row.e}s`}
+                </span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+                ${(row.nums || []).map(n => {
+                    const isHit = n === row.sp;
+                    const isNew = prevSet && !prevSet.has(n);
+                    const cls = isHit
+                        ? 'bg-rose-600 text-white border-rose-700'
+                        : (isNew ? 'bg-amber-50 text-amber-950 border-amber-500 ring-1 ring-amber-400' : 'bg-slate-100 text-slate-800 border-slate-200');
+                    return `<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${cls}">${esc(n)}</span>`;
+                }).join('')}
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-500">Đỏ = ĐB trúng · Viền vàng = số mới đổi · Bấm dòng để mở cố định</div>
+        `;
+        tip.style.display = 'block';
+        positionHoverTip(ev);
     }
 
     function render(preserveScroll = false) {
